@@ -1,0 +1,8 @@
+{
+  "name": "Nakuru School and Institutional Health Tracker",
+  "short_name": "SIH Tracker",
+  "start_url": "./#officer",
+  "display": "standalone",
+  "background_color": "#fbfbf2",
+  "theme_color": "#bfe3ee"
+}

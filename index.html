@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nakuru School and Institutional Health Tracker</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#bfe3ee">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4edf0);--mut:light-dark(#4d626d,#9fb4be);--sea:light-dark(#bfe3ee,#133646);--card:light-dark(#fff,#122a36);--line:light-dark(#dfe2d2,#28434f);--br:light-dark(#a8551b,#e39a63);--acc:light-dark(#d6127e,#ff5fb0);--ok:light-dark(#17724a,#5fd49a);--warn:light-dark(#9a5200,#f5b041);--bad:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em}h1{font-size:clamp(28px,4.2vw,46px);font-weight:800}h2{font-size:22px;font-weight:800}h3{font-size:16px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}.lede{color:var(--mut);max-width:70ch;margin:0}.tiny{font-size:13px;color:var(--mut)}
+button,select,input{font:inherit;font-size:16px;color:inherit}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+select,input[type=date],input[type=number],input[type=text],input[type=search],input[type=password]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+.err{color:var(--bad);font-size:14px;margin:6px 0 0;font-weight:600}.err:empty{display:none}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:600;font-size:13px}.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-weight:600;color:var(--mut);font-size:13px}th:first-child,td:first-child{text-align:left}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head><body>
+
+<style>
+.hd{background:var(--sea)}.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:18px 10px}
+.brand b{display:block;font-size:22px;font-weight:800;line-height:1.1}.brand small{color:var(--mut);font-size:14px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ctl label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}.ctl select{width:auto;max-width:100%}
+#net{align-self:flex-end}#net::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:8px}#net.off{background:var(--warn);border-color:var(--warn);color:#fff}#net.off::before{background:#fff}
+nav{display:flex;gap:2px;overflow-x:auto}nav a{padding:12px 14px;text-decoration:none;color:var(--ink);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap;flex:none}nav a.on{border-color:var(--acc)}
+.demo{font-size:13px;color:var(--mut);padding-block:8px;margin:0}
+</style>
+<div class="hd"><div class="wrap top">
+<div class="brand"><b>School and Institutional Health Tracker</b><small>Nakuru County Department of Public Health</small></div>
+<div class="ctl"><label>Viewing<select id="role" aria-label="Viewing county or sub-county"></select></label>
+<button class="btn" id="net" data-act="sync">Online</button></div></div>
+<nav class="wrap" aria-label="Main" id="nav"></nav></div>
+<p class="wrap demo" id="note">Loading…</p>
+
+<style>
+.hero{padding:18px 0 6px}.progs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:22px 0}
+.prog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}.prog.live{border:2px solid var(--acc)}.prog .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}.prog p{margin:0;font-size:14px;color:var(--mut)}.prog .btn{margin-top:auto;align-self:flex-start}.prog .kv{display:flex;gap:16px;flex-wrap:wrap}.prog .kv b{display:block;font-size:26px;font-weight:800;line-height:1.1;color:var(--ink)}.prog .kv span{font-size:13px}
+details.ar{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 16px}details.ar summary{cursor:pointer;padding:14px 0;font-weight:800;min-height:44px}details.ar[open] summary{border-bottom:1px solid var(--line)}
+.alerts{background:color-mix(in srgb,var(--bad) 8%,var(--card));border:1px solid var(--bad);border-radius:12px;padding:16px;margin:0 0 24px}.alerts ul{margin:0;padding-left:18px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rh{font-weight:800;margin:14px 0 6px;font-size:14px}textarea{width:100%;min-height:130px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:inherit;font-size:16px;color:inherit}.anl{background:color-mix(in srgb,var(--sea) 40%,var(--card));border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px}.anl ol{margin:4px 0 8px;padding-left:20px}.anl p{margin:6px 0}.warnbox{background:color-mix(in srgb,var(--warn) 14%,transparent);border-left:4px solid var(--warn);padding:8px 10px;border-radius:0}.rmc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;white-space:normal;padding:6px 0}.rmc select{width:auto}.rmc label{display:flex;gap:6px;align-items:center}
+.ofw{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px;align-items:start;padding:20px 0 48px}.oguide ol{padding-left:20px;max-width:60ch}.oguide li{margin:10px 0}
+.phone{border:10px solid var(--ink);border-radius:34px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;height:800px}.phone .ck{grid-template-columns:1fr}
+.pbar{background:var(--sea);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.nb{border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:34px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}.nb.off{background:var(--warn);color:#fff;border-color:var(--warn)}
+.pscr{flex:1;overflow-y:auto;padding:16px}.ptabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--card)}.ptabs button{min-height:58px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}.ptabs .on{color:var(--acc);box-shadow:inset 0 3px var(--acc)}
+.big1{width:100%;min-height:56px;font-size:18px;margin:14px 0}.ocard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.otiles{display:grid;gap:10px}.otile{min-height:60px;text-align:left;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer;display:flex;align-items:center;color:var(--ink)}
+.pscr .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;flex:none}.info{background:var(--sea)}.feed .pill{margin-top:4px}
+@media(max-width:860px){.ofw{grid-template-columns:1fr;gap:16px}.oguide{order:-1}.oguide ol{display:none}}@media(max-width:520px){.phone{border:0;border-radius:0;height:auto;min-height:78vh;margin:0 -20px}}
+.crumb{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:14px 0 0}.crumb .btn{min-height:40px}
+.cmp td .btn{min-height:36px;padding:0 12px;font-size:14px}.cmp tbody tr:hover{background:color-mix(in srgb,var(--sea) 35%,transparent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.big{font-size:42px;font-weight:800;line-height:1;margin:8px 0 4px}.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.spark{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end}.spark i{display:block;background:var(--sea);border-radius:3px 3px 0 0}.spark i.now{background:var(--acc)}.spark b{font-size:12px;font-weight:400;color:var(--mut);text-align:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin:30px 0 40px}
+.row{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:5px 0;font-size:14px}.bar{height:14px;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--br)}.row b{text-align:right}
+.feed{list-style:none;padding:0;margin:0}.feed li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.feed small{color:var(--mut);display:block}
+</style>
+<main id="v" class="wrap"></main>
+
+<style>
+.frm label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:12px 0}
+.inds{border:0;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}.inds legend{font-weight:800;margin-bottom:8px;padding:0}
+.frm .chk{flex-direction:row;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:48px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+.ck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ck small{color:var(--mut);font-weight:400}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.frm .seg label{flex-direction:row;font-weight:600;position:relative}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg span{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg input[value="2"]:checked+span{background:var(--ok);border-color:var(--ok);color:#fff}.seg input[value="1"]:checked+span{background:var(--warn);border-color:var(--warn);color:#fff}.seg input[value="0"]:checked+span{background:var(--bad);border-color:var(--bad);color:#fff}.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.scorebox{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-top:14px}#scv{font-size:40px;font-weight:800;line-height:1}
+.act{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0 48px}.saved{background:color-mix(in srgb,var(--ok) 14%,transparent);border:1px solid var(--ok);border-radius:10px;padding:12px 16px;margin:12px 0}
+@media(max-width:640px){.ck{grid-template-columns:1fr}}
+</style>
+
+<style>
+.rctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0}.rctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}.rctl select{width:auto;max-width:100%}
+.segb{display:flex}.segb button{border-radius:0;margin-left:-1px}.segb button:first-child{border-radius:8px 0 0 8px}.segb button:last-child{border-radius:0 8px 8px 0}.segb .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,36px);margin-bottom:44px}.doc .org{margin:0 0 6px;font-weight:600;color:var(--acc)}.doc section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}.doc p{max-width:75ch}
+.kf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px;margin:12px 0 16px}.kf div{border-top:3px solid var(--sea);padding-top:8px}.kf b{display:block;font-size:30px;font-weight:800;line-height:1.1}.kf span{font-size:13px;color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fl{list-style:none;margin:0 0 44px;padding:0}.fl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.fl small{display:block;color:var(--mut)}.due{font-size:14px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;font-weight:600}#toast.show{opacity:1}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<style>
+.ty{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--sea);white-space:nowrap}
+.frm [hidden],[hidden]{display:none!important}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:22px;color:var(--mut);margin:16px 0}
+.gate{max-width:640px;margin:32px auto 60px}.gate .sec{margin-top:18px}
+.stl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.stl .ctl2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.stl .ctl2 select{width:auto}
+.hits{list-style:none;padding:0;margin:8px 0}.hits li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#net.wait{background:var(--warn);border-color:var(--warn);color:#fff}#net.wait::before{background:#fff}#net.down{background:var(--bad);border-color:var(--bad);color:#fff}#net.down::before{background:#fff}
+</style>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const fd=s=>pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const fmt=n=>Math.round(n||0).toLocaleString('en-GB'),pct=(a,b)=>b?Math.round(a*100/b):0;
+let TODAY=ds(new Date());
+const uidGen=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+
+const SC=[['NTE','Nakuru Town East',['Biashara','Kivumbini','Flamingo','Menengai','Nakuru East']],['NTW','Nakuru Town West',['Barut','London','Kaptembwo','Kapkures','Rhoda','Shaabab']],['BAH','Bahati',['Dundori','Kabatini','Kiamaina','Lanet/Umoja','Bahati']],['RON','Rongai',['Menengai West','Soin','Visoi','Mosop','Solai']],['SUB','Subukia',['Subukia','Waseges','Kabazi']],['NJO','Njoro',['Mau Narok','Mauche','Kihingo','Nessuit','Lare','Njoro']],['MOL','Molo',['Mariashoni','Elburgon','Turi','Molo']],['KN','Kuresoi North',['Kiptororo','Nyota','Sirikwa','Kamara']],['KS','Kuresoi South',['Amalo','Keringet','Kiptagich','Tinet']],['GIL','Gilgil',['Gilgil','Elementaita','Mbaruk/Eburu','Malewa West','Murindati']],['NAI','Naivasha',['Biashara','Hells Gate','Lake View','Mai Mahiu','Maiella','Olkaria','Naivasha East','Viwandani']]].map(([id,n,w])=>({id,n,w}));
+const SCN=Object.fromEntries(SC.map(c=>[c.id,c.n])),wn=w=>String(w||'').split('|')[1]||'';
+
+const CAT={
+ sch:{n:'School',pl:'Schools',res:'Learners',m:'Boys',f:'Girls',stf:'Teachers',vis:'Parents',room:'Classrooms',slp:'Dormitories',head:'head teacher',aud:['Learners','Teachers','Parents','Board of Management'],slpq:'Boarding school?',pop:['Learners: boys','Learners: girls']},
+ col:{n:'College or university',pl:'Colleges and universities',res:'Students',m:'Male',f:'Female',stf:'Lecturers and staff',vis:'Visitors',room:'Lecture rooms and halls',slp:'Hostels',head:'principal',aud:['Students','Lecturers and staff','Student leaders','Management'],slpq:'Has hostels?',pop:['Students: male','Students: female']},
+ chh:{n:"Children's home or rescue centre",pl:"Children's homes and rescue centres",res:'Children',m:'Boys',f:'Girls',stf:'Caregivers and staff',vis:'Guardians and visitors',room:'Living and study areas',slp:'Sleeping rooms',head:'manager',aud:['Children','Caregivers and staff','Guardians','Management'],slpq:'Children sleep there?',pop:['Children: boys','Children: girls']},
+ pri:{n:'Prison or police cells',pl:'Prisons and police cells',res:'Inmates',m:'Male',f:'Female',stf:'Officers and staff',vis:'Visitors',room:'Cells and common areas',slp:'Sleeping areas',head:'officer in charge',aud:['Inmates','Officers and staff','Visitors','Management'],slpq:'Holds people overnight?',pop:['Usual number held: male','Usual number held: female']},
+ hos:{n:'Hospital or health facility',pl:'Hospitals and health facilities',res:'Patients',m:'Male',f:'Female',stf:'Health workers and staff',vis:'Caregivers and visitors',room:'Wards and consultation rooms',slp:'Inpatient wards',head:'facility in-charge',aud:['Patients','Health workers and staff','Caregivers and visitors','Management'],slpq:'Has inpatient beds?',pop:['Inpatient beds','Health workers and staff']}};
+const CATS=Object.keys(CAT);
+const CK=[['water','Water supply'],['san','Sanitation and toilet ratio'],['hw','Handwashing with soap'],['mh','Menstrual hygiene'],['kit','Kitchen and food safety'],['cls','Rooms, ventilation and crowding'],['dorm','Sleeping areas'],['waste','Waste management'],['dis','Access for people with disabilities'],['env','Environment and drainage']];
+const ckL=(i,c)=>{const k=CK[i][0],C=CAT[c]||CAT.sch;return k==='cls'?C.room:k==='dorm'?C.slp:CK[i][1]};
+const HET=['Personal hygiene','Menstrual hygiene','Nutrition','Deworming','Disease prevention','Drug and substance abuse'];
+const WT=['Handwashing at critical times','Safe water treatment and storage','Toilet use and cleaning','Menstrual hygiene management','Waste management'];
+const CC=['Holds regular meetings','Has a work plan','Carries out activities','Keeps records'];
+const IND=[['insp','Inspection for public health compliance'],['he','Health education session held'],['club','Health club or committee: formed or assessed'],['wash','WASH sensitization']];
+const HIND=[
+ ['hcw','Healthcare waste management',['Waste segregated at source in colour-coded bins','Sharps containers available and not overfilled','Safe, secure waste storage area','Treatment or disposal working (incinerator or licensed handler)','Waste handlers have and use PPE','Waste records kept']],
+ ['ipc','Infection prevention and control',['IPC committee or focal person in place','Hand hygiene points with soap or sanitizer at points of care','PPE available and used','Cleaning and disinfection schedules followed','Isolation area for infectious patients','Staff trained in IPC']],
+ ['fwash','Facility WASH and sanitation',['Safe, reliable water supply','Enough toilets for patients, staff and visitors, separated by sex','Toilets clean and working','Drainage and sewage disposal','Safe handling of soiled linen','Menstrual hygiene facilities']],
+ ['hkit','Kitchen and food safety',['Kitchen clean and in good repair','Safe food storage','Food handlers have valid medical certificates','Safe food preparation and serving','Water and handwashing available in the kitchen']],
+ ['mort','Mortuary',['Mortuary clean and in good repair','Cold storage working','Body fluids and waste safely disposed','Mortuary staff have and use PPE','Register of bodies kept']],
+ ['envh','Environmental hygiene',['Compound clean and free of litter','No stagnant water; bushes cleared','Wards and rooms well ventilated and lit','Rodent and pest control in place','General cleanliness of wards and corridors']]];
+const HK=HIND.map(h=>h[0]),HN=Object.fromEntries(HIND.map(h=>[h[0],h[1]]));
+const HTHEMES=[['hcw',/waste|sharps|incinerat|\bbins?\b|placenta|needle/i,'Healthcare waste'],['ipc',/ppe|glove|mask|hand hygiene|sanitiz|isolation|infection|disinfect/i,'Infection prevention'],['fwash',/water|toilet|latrine|drain|sewage|linen/i,'Water and sanitation'],['hkit',/kitchen|food|cook|meal/i,'Kitchen and food'],['mort',/mortuary|morgue|body|bodies|cold room/i,'Mortuary'],['envh',/litter|stagnant|bush|rodent|\brats?\b|cockroach|mosquito|ventilat/i,'Environmental hygiene']];
+const indsFor=c=>c==='hos'?HIND.map(h=>[h[0],h[1]]):c==='chh'||c==='pri'?[IND[0]]:IND;
+const TL={hosp:'Health facility assessment',insp:'Inspection',he:'Health education',club:'Health club',wash:'WASH sensitization'};
+const ACTN={water:'Provide a safe, adequate water supply; treat the water and cover storage tanks',san:'Build or repair toilets to meet the required ratio, with separate facilities for males, females and staff',hw:'Install handwashing stations with water and soap near the toilets and kitchen',mh:'Provide private washing facilities and sanitary disposal for women and girls',kit:'Repair the kitchen and food store; make sure all food handlers have valid medical certificates',cls:'Improve ventilation and lighting and reduce overcrowding',dorm:'Reduce overcrowding in sleeping areas and improve spacing, ventilation and bedding',waste:'Set up proper refuse collection and disposal and drain waste water',dis:'Provide ramps and an accessible toilet for people with disabilities',env:'Clear bushes and stagnant water and improve drainage in the compound'};
+const THEMES=[['water',/water|tank|borehole|tap|spring/i,'Water supply'],['san',/toilet|latrine|pit|urinal|sanitation/i,'Toilets and sanitation'],['hw',/soap|handwash|hand wash|hand-wash/i,'Handwashing'],['mh',/menstru|sanitary|pads?\b/i,'Menstrual hygiene'],['kit',/kitchen|food|cook|meal/i,'Kitchen and food safety'],['cls',/classroom|ward\b|cell\b|ventilat|lighting|overcrowd|congest/i,'Rooms and crowding'],['dorm',/dorm|hostel|beds?\b|boarding|sleeping/i,'Sleeping areas'],['waste',/waste|refuse|rubbish|garbage|litter|dump|sharps|incinerat/i,'Waste'],['env',/drain|stagnant|bush|mosquito|compound/i,'Environment and drainage']];
+const RISK=[[/diarrh|cholera|typhoid|vomit|outbreak|sick|fever|rash/i,'Possible disease cases are mentioned. Inform the Disease Surveillance coordinator.'],[/collaps|overflow|burst|danger|urgent|exposed|crack|sewage|sharps/i,'An urgent hazard is described. Consider an earlier re-inspection or closing the affected facility.']];
+const LVL=['ECDE','Primary','Junior school','Secondary','Special needs'];
+const ROLE={officer:'Public health officer',scpho:'Sub-county PHO',county:'County office'};
+
+/* ---------- live data ---------- */
+let db=null,user=null,myId=null,isAdm=false,canWrite=null,stage='loading',loadNote='';
+let RAW={rec:[],fu:[],inst:[],staff:[],req:[]},CFG={he:[],wash:[]},loaded={};
+let R=[],F=[],S=[],SM={},INST=[],STAFF={},REQ={};
+const NM={};
+const LK='sihLive.v1';let loc={q:[],view:null};try{Object.assign(loc,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}
+const lsave=()=>{try{localStorage.setItem(LK,JSON.stringify(loc))}catch(e){}};
+const byD=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0);
+const nameOf=id=>id===myId&&!NM[id]?'You':NM[id]||'Officer';
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
+async function write(it){const r=db.doc(it.p);if(it.m==='del')return r.delete();return it.m==='update'?r.update(it.d):r.set(it.d)}
+function local(it){const[col,id]=it.p.split('/');if(!RAW[col])return;const arr=RAW[col],i=arr.findIndex(x=>x.id===id);if(it.m==='set'){const v={...it.d,id};i<0?arr.push(v):arr.splice(i,1,v)}else if(it.m==='update'&&i>=0)arr.splice(i,1,{...arr[i],...it.d});else if(it.m==='del'&&i>=0)arr.splice(i,1)}
+async function put(p,d,m='set'){const it={p,d,m};if(db&&navigator.onLine){try{await withTimeout(write(it),15000);RAW[p.split('/')[0]]=[...(RAW[p.split('/')[0]]||[])];local(it);return true}catch(e){if(e&&e.code==='invalid_argument'){toast('This could not be saved. You may only have view access. Ask the county office for Contributor access.');return false}if(e&&e.code==='quota_exceeded'){toast('The database is full. Tell the county office.');return false}}}
+ loc.q.push(it);lsave();rebuild();return false}
+let flushing=false;
+async function flush(){if(flushing||!db||!navigator.onLine||!loc.q.length){hdr();return}flushing=true;const q=loc.q;loc.q=[];lsave();let n=0;
+ for(const it of q){try{await withTimeout(write(it),15000);n++}catch(e){if(e&&e.code==='invalid_argument'){it.bad=(it.bad||0)+1}if(!(it.bad>2))loc.q.push(it)}}
+ lsave();flushing=false;if(n)toast(`${n} saved entr${n>1?'ies':'y'} synced`);rebuild()}
+addEventListener('online',flush);addEventListener('offline',hdr);setInterval(()=>{const t=ds(new Date());if(t!==TODAY){TODAY=t}flush()},30000);
+
+var rebuild=function(){
+ const merge=(arr,col)=>{const m=new Map(arr.map(x=>[x.id,x]));loc.q.filter(it=>it.p.startsWith(col+'/')).forEach(it=>{const id=it.p.split('/')[1];if(it.m==='set')m.set(id,{...it.d,id,_q:1});else if(it.m==='update'&&m.has(id))m.set(id,{...m.get(id),...it.d,_q:1});else if(it.m==='del')m.delete(id)});return[...m.values()]};
+ INST=merge(RAW.inst,'inst');SM=Object.fromEntries(INST.map(s=>[s.id,s]));S=INST.filter(s=>!s.rm);
+ R=merge(RAW.rec,'rec').filter(x=>SM[x.s]).sort(byD);F=merge(RAW.fu,'fu').filter(f=>SM[f.s]);
+ STAFF=Object.fromEntries(merge(RAW.staff,'staff').map(x=>[x.id,x]));REQ=Object.fromEntries(merge(RAW.req,'req').map(x=>[x.id,x]));
+ resolveNames();const m=!!me();if(stage==='ready'&&m!==hadMe){hadMe=m;formLock=false;render(true);return}if(stage==='ready'&&!m)formLock=false;render()};
+let nmBusy=false;
+async function resolveNames(){Object.values(STAFF).concat(Object.values(REQ)).forEach(x=>{if(x.name)NM[x.id]=x.name});return;const ids=[...new Set([...Object.keys(STAFF),...Object.keys(REQ),...R.map(x=>x.o),...R.map(x=>x.by)].filter(id=>id&&!(id in NM)))];if(!ids.length)return;nmBusy=true;
+ try{const ps=await user.profiles(ids);ids.forEach(id=>{NM[id]=(ps&&ps[id]&&ps[id].name)||''});}catch(e){ids.forEach(id=>NM[id]='')}nmBusy=false;render()}
+
+/* who is this */
+const me=()=>{const s=STAFF[myId];if(s)return s;if(isAdm)return{id:myId,sc:'all',role:'county',adm:1};return null};
+const county=()=>{const m=me();return m&&(m.role==='county'||isAdm)};
+const scope=()=>{const m=me();if(!m)return'all';if(m.role==='county'||isAdm)return SCN[loc.view]?loc.view:'all';return m.sc};
+const where=sc=>sc==='all'?'Nakuru County':SCN[sc]+' sub-county';
+const scPHO=sc=>{const ids=Object.values(STAFF).filter(s=>s.role==='scpho'&&s.sc===sc).map(s=>s.id);return ids.length?ids.map(nameOf).join(', '):''};
+const supN=sc=>scPHO(sc)||'the sub-county PHO';
+
+/* ---------- figures ---------- */
+function prevInsp(x){for(let i=R.length-1;i>=0;i--){const y=R[i];if(y.t==='insp'&&y.s===x.s&&y.d<x.d)return y}return null}
+function rep(f,t,q={}){
+ const ok=s=>{const x=SM[s];return x&&(!q.sc||q.sc==='all'||x.sc===q.sc)&&(!q.w||x.w===q.w)&&(!q.cat||x.cat===q.cat)};
+ const sum=(a,k)=>a.reduce((n,x)=>n+(+x[k]||0),0),sx=a=>({b:sum(a,'b'),g:sum(a,'g'),tm:sum(a,'tm'),tf:sum(a,'tf'),pm:sum(a,'pm'),pf:sum(a,'pf'),om:sum(a,'om'),of:sum(a,'of')});
+ const rs=R.filter(x=>x.d>=f&&x.d<=t&&ok(x.s)&&(q.o==null||x.o===q.o)),reg=S.filter(s=>ok(s.id)).length;
+ const I=rs.filter(x=>x.t==='insp'),H=rs.filter(x=>x.t==='he'),W=rs.filter(x=>x.t==='wash');
+ const lat={};I.forEach(x=>lat[x.s]=x);const L=Object.values(lat);
+ const fu=I.filter(x=>x.ty==='Follow-up');let imp=0,ni=0;fu.forEach(x=>{const p=prevInsp(x);if(p){imp+=x.sc-p.sc;ni++}});
+ const def=CK.map((c,i)=>[c[1],I.filter(x=>!x.h&&x.it&&x.it[i]===0).length]).filter(d=>d[1]).sort((a,b)=>b[1]-a[1]);
+ const tp={};H.forEach(x=>tp[x.tp]=(tp[x.tp]||0)+1);
+ const cl={};R.forEach(x=>{if(x.t==='club'&&x.d<=t&&ok(x.s))cl[x.s]=x});const ct=Object.keys(cl).length,cop=Object.values(cl).filter(x=>(x.cr||[]).every(Boolean)).length;
+ const wap=W.filter(x=>x.ap),wd=wap.filter(x=>{const z=F.find(y=>y.rid===x.id);return z&&z.done}).length;
+ const txt=x=>[x.rep,x.rft].filter(Boolean).join(' ');
+ return{reg,n:rs.length,
+  I:{n:I.length,sch:L.length,cov:pct(L.length,reg),comp:pct(L.filter(x=>x.sc>=80).length,L.length),avg:I.length?Math.round(sum(I,'sc')/I.length):0,not:I.filter(x=>x.out!=='Compliant').length,fu:fu.length,imp:ni?Math.round(imp/ni):0,def,rp:I.filter(x=>txt(x)).length,th:THEMES.map(t=>[t[2],I.filter(x=>t[1].test(txt(x))).length]).filter(v=>v[1]).sort((a,b)=>b[1]-a[1])},
+  H:{...sx(H),n:H.length,sch:new Set(H.map(x=>x.s)).size,tp},
+  C:{tot:ct,op:cop,cov:pct(ct,reg),opp:pct(cop,ct),nw:rs.filter(x=>x.t==='club'&&x.k==='form').length,v:rs.filter(x=>x.t==='club').length},
+  W:{...sx(W),n:W.length,sch:new Set(W.map(x=>x.s)).size,dm:sum(W,'dm'),ap:wap.length,apd:pct(wd,wap.length)}}}
+const all=y=>(+y.b||0)+(+y.g||0)+(+y.tm||0)+(+y.tf||0)+(+y.pm||0)+(+y.pf||0)+(+y.om||0)+(+y.of||0);
+
+/* periods: last 6 months, 8 weeks, Kenyan financial-year quarters */
+function periods(){const t=pd(TODAY),M=[];for(let i=5;i>=0;i--){const a=new Date(t.getFullYear(),t.getMonth()-i,1),b=i?new Date(t.getFullYear(),t.getMonth()-i+1,0):t;M.push({l:a.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+(i?'':' (to date)'),s:a.toLocaleDateString('en-GB',{month:'short'}),f:ds(a),t:ds(b)})}
+ const W=[];for(let i=0;i<8;i++){const e=add(TODAY,-7*i),f=add(e,-6);W.push({l:(i?'':'Last 7 days · ')+fd(f)+' to '+fd(e),f,t:e})}
+ const Q=[];let y=t.getFullYear(),m=t.getMonth()-t.getMonth()%3;for(let i=0;i<4;i++){const a=new Date(y,m-3*i,1),b=new Date(a.getFullYear(),a.getMonth()+3,0),fq=((a.getMonth()-6+12)%12)/3+1,fy=a.getMonth()>=6?a.getFullYear():a.getFullYear()-1;Q.push({l:`Q${fq} FY ${fy}/${String(fy+1).slice(2)} · ${a.toLocaleDateString('en-GB',{month:'short'})} to ${b.toLocaleDateString('en-GB',{month:'short'})}${i?'':' (to date)'}`,f:ds(a),t:i?ds(b):TODAY})}
+ return{month:[...M].reverse(),week:W,quarter:Q,M}}
+
+const bars=(rows,u='')=>{const mx=Math.max(...rows.map(x=>x[1]),1);return rows.map(([l,v])=>`<div class="row"><span>${esc(l)}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><b>${v}${u}</b></div>`).join('')};
+const pillS=sc=>`<span class="pill ${sc>=80?'ok':sc>=50?'warn':'bad'}">${sc}%</span>`;
+const tyTag=c=>`<span class="ty">${CAT[c].n}</span>`;
+const stTag=x=>x._q?'<span class="pill warn">Waiting to sync</span>':x.st==='approved'?`<span class="pill ok">Approved${x.by?' by '+esc(nameOf(x.by)):''}</span>`:x.st==='returned'?`<span class="pill bad">Returned${x.cm?': '+esc(x.cm):''}</span>`:`<span class="pill info">Awaiting approval by ${esc(supN(SM[x.s]?.sc))}</span>`;
+const feedLine=x=>{const s=SM[x.s];return `${x.h?TL.hosp:TL[x.t]}${x.t==='insp'?' '+pillS(x.sc):''} · ${esc(s.n)}<small>${fd(x.d)} · ${esc(nameOf(x.o))} · ${esc(wn(s.w))} ward, ${SCN[s.sc]}</small>`};
+const kf=a=>`<div class="kf">${a.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+const tableH=(hd,rows,boldLast=true)=>`<div class="scroll"><table><thead><tr>${hd.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((rw,i,a)=>`<tr${boldLast&&i===a.length-1?' style="font-weight:800"':''}>${rw.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const empty=m=>`<div class="empty">${m}</div>`;
+
+/* ---------- dashboard ---------- */
+function vHome(){const P=periods(),Q=P.quarter[0],sc=scope(),R6=P.M.map(p=>rep(p.f,p.t,{sc})),q=rep(Q.f,Q.t,{sc}),fo=F.filter(f=>!f.done&&f.due<TODAY&&(sc==='all'||f.sc===sc)).length,pend=R.filter(x=>x.st!=='approved'&&x.st!=='returned'&&(sc==='all'||SM[x.s].sc===sc)).length;
+ if(!S.length&&!R.length)return `<section class="hero"><h1>Ready for the first entries</h1><p class="lede">${where(sc)}. Nothing has been recorded yet. Officers add schools and institutions to the register as they visit them, and every visit they record appears here, in Reports and in the sub-county pages.</p></section>${empty(`Start with <a href="#record">Record a visit</a>, or open the <a href="#officer">Officer app</a> on a phone.${isAdm?' As the owner, add your team on the <a href="#staff">Staff</a> page first.':''}`)}`;
+ const tile=(h,big,sub,vals)=>{const mx=Math.max(...vals,1);return `<article class="tile"><h3>${h}</h3><p class="big">${big}</p><p class="sub">${sub}</p><div class="spark" style="height:64px">${vals.map((v,i)=>`<i class="${i===5?'now':''}" style="height:${Math.max(3,v/mx*64)}px" title="${P.M[i].s}: ${v}"></i>`).join('')}</div><div class="spark">${P.M.map(m=>`<b>${m.s}</b>`).join('')}</div></article>`};
+ const cov=(sc==='all'?SC.map(c=>[c.n,rep(Q.f,Q.t,{sc:c.id}).I.cov]):SC.find(c=>c.id===sc).w.map(w=>[w,rep(Q.f,Q.t,{sc,w:sc+'|'+w}).I.cov])).sort((a,b)=>b[1]-a[1]);
+ const rec=R.filter(x=>sc==='all'||SM[x.s].sc===sc).slice(-8).reverse();
+ const types=CATS.map(c=>{const y=rep(Q.f,Q.t,{sc,cat:c}),four=c==='sch'||c==='col';return[CAT[c].pl,y.reg,`${y.I.sch} (${y.I.cov}%)`,y.I.sch?y.I.comp+'%':'–',four?y.H.n:'–',four?`${y.C.op} of ${y.C.tot}`:'–',four?y.W.n:'–']});
+ const c5=R6[5];
+ return `<section class="hero"><h1>${q.I.sch} of ${q.reg} registered schools and institutions inspected this quarter</h1>
+ <p class="lede">${where(sc)}, ${Q.l.split('·')[1].trim()}. ${q.I.sch?q.I.comp+'% of those inspected met the compliance standard. ':''}${q.H.n} health education and ${q.W.n} WASH sessions recorded, ${fo} follow-up${fo===1?'':'s'} overdue and ${pend} entr${pend===1?'y':'ies'} awaiting approval.</p></section>
+ <h2 style="margin-top:22px">This month</h2>
+ <div class="tiles">${tile('Inspected',c5.I.sch,`${c5.I.comp}% compliant · ${c5.I.not} notices issued`,R6.map(x=>x.I.sch))}${tile('Health education sessions',c5.H.n,`${fmt(all(c5.H))} people reached`,R6.map(x=>x.H.n))}${tile('Operational health clubs',c5.C.op,`of ${c5.C.tot} formed · ${c5.C.nw} new this month`,R6.map(x=>x.C.op))}${tile('WASH sensitization sessions',c5.W.n,`${fmt(all(c5.W))} people reached`,R6.map(x=>x.W.n))}</div>
+ <h2 style="margin-top:32px">By type of institution, this quarter</h2>${tableH(['Type','Registered','Inspected','Compliant','Health education','Clubs operational','WASH sessions'],types,false)}
+ ${sc==='all'?cmpTable(Q):''}
+ <div class="two"><div><h2>Inspection coverage by ${sc==='all'?'sub-county':'ward'}</h2><p class="sub">Share of registered schools and institutions inspected this quarter</p>${bars(cov,'%')}<p><a href="#areas">See all sub-counties and wards</a></p></div>
+ <div><h2>Latest entries</h2><ul class="feed">${rec.map(x=>`<li>${feedLine(x)}</li>`).join('')||'<li>No entries yet.</li>'}</ul></div></div>`}
+function cmpTable(Q){const rows=SC.map(c=>({c,q:rep(Q.f,Q.t,{sc:c.id}),ov:F.filter(f=>f.sc===c.id&&!f.done&&f.due<TODAY).length}));
+ return `<h2 style="margin-top:32px">Sub-counties at a glance</h2><p class="sub">This quarter. Open a sub-county to see its wards, entries, reports and follow-ups.</p>
+ <div class="scroll"><table class="cmp"><thead><tr><th>Sub-county</th><th>Sub-county PHO</th><th>Registered</th><th>Inspected</th><th>Compliant</th><th>Health education</th><th>WASH sessions</th><th>Overdue follow-ups</th><th></th></tr></thead><tbody>
+ ${rows.map(x=>`<tr><td><b>${x.c.n}</b></td><td>${esc(scPHO(x.c.id)||'–')}</td><td>${x.q.reg}</td><td>${x.q.I.cov}%</td><td>${x.q.I.sch?x.q.I.comp+'%':'–'}</td><td>${x.q.H.n}</td><td>${x.q.W.n}</td><td>${x.ov}</td><td><button class="btn" data-act="drill" data-sc="${x.c.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`}
+
+/* ---------- visit form ---------- */
+const opts=a=>a.map(x=>`<option>${esc(x)}</option>`).join('');
+const tyOpts=(sel,anyL)=>(anyL?`<option value="">${anyL}</option>`:'')+CATS.map(c=>`<option value="${c}" ${c===sel?'selected':''}>${CAT[c].pl}</option>`).join('');
+const scOpts=sc=>SC.map(c=>`<option value="${c.id}" ${c.id===sc?'selected':''}>${c.n}</option>`).join('');
+const wardOpts=sc=>SC.find(c=>c.id===sc).w.map(w=>`<option value="${esc(sc+'|'+w)}">${esc(w)}</option>`).join('');
+const instOpts=(sc,w,cat)=>{const L=S.filter(s=>s.sc===sc&&(!w||s.w===w)&&(!cat||s.cat===cat)).sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||a.n.localeCompare(b.n));return `<option value="">${L.length?'Choose a school or institution':'None registered yet: add it below'}</option>`+L.map(s=>`<option value="${esc(s.id)}">${esc(s.n)}${cat?'':' · '+CAT[s.cat].n}${w?'':' · '+esc(wn(s.w))}</option>`).join('')};
+const num=(id,l)=>`<label>${l}<input type="number" id="${id}" min="0" inputmode="numeric" value="0"></label>`;
+const numL=(pre,l)=>`<label><span id="${pre}l">${l}</span><input type="number" id="${pre}" min="0" inputmode="numeric" value="0"></label>`;
+const WTL=()=>WT.concat(CFG.wash||[]);
+const reach=(pre,cat)=>{const C=CAT[cat||'sch'];return `<p class="rh">${C.res} reached</p><div class="pair">${num(pre+'b',C.m)}${num(pre+'g',C.f)}</div><p class="rh">${C.stf} reached</p><div class="pair">${num(pre+'tm','Male')}${num(pre+'tf','Female')}</div><label class="chk" style="margin-top:12px"><input type="checkbox" id="${pre}par" data-par="${pre}">${C.vis} were present that day</label><div id="${pre}parb" hidden><p class="rh">${C.vis} reached</p><div class="pair">${num(pre+'pm','Male')}${num(pre+'pf','Female')}</div></div><p class="rh">Others reached, for example management or support staff</p><div class="pair">${num(pre+'om','Male')}${num(pre+'of','Female')}</div>`};
+const ckRows=s=>CK.map((c,i)=>{const cat=s?s.cat:'sch',na=c[0]==='dorm'&&s&&!s.bd,lab=ckL(i,cat);return `<div class="ck"><span>${lab}${na?` <small>(not applicable: no ${CAT[cat].slp.toLowerCase()})</small>`:''}</span>${na?'':`<div class="seg" role="radiogroup" aria-label="${lab}">${[[2,'Compliant'],[1,'Partly'],[0,'Not compliant']].map(([v,l])=>`<label><input type="radio" name="ck${i}" value="${v}"><span>${l}</span></label>`).join('')}</div>`}</div>`}).join('');
+const indChecks=c=>`<legend>Indicators done during this visit</legend>${indsFor(c).map(([k,l])=>`<label class="chk"><input type="checkbox" id="i-${k}">${l}</label>`).join('')}`;
+const hosSections=()=>HIND.map(([k,n,items])=>`<div class="sec" id="sec-${k}" hidden><h2>${n}</h2>${items.map((it,j)=>`<div class="ck"><span>${it}</span><div class="seg" role="radiogroup" aria-label="${it}">${[[2,'Compliant'],[1,'Partly'],[0,'Not compliant'],[-1,'N/A']].map(([v,l])=>`<label><input type="radio" name="${k}${j}" value="${v}"><span>${l}</span></label>`).join('')}</div></div>`).join('')}<p class="sub" id="hs-${k}" style="margin-top:10px">Score every item, or mark it N/A.</p></div>`).join('')+
+ `<div class="sec" id="sec-hrep" hidden><h2>Overall result and report</h2><label style="max-width:340px">Type of visit<select id="hty">${opts(['Routine','Follow-up','Complaint','Licensing'])}</select></label><div class="scorebox"><span id="hscv">–</span><span id="hsco" class="sub" style="margin:0">Overall score appears when the ticked assessments are complete</span></div>
+ <label style="margin-top:16px">Assessment report: your findings and remarks<textarea id="hrep" maxlength="3000" placeholder="Describe what you found, what you discussed with the facility in-charge and what was agreed."></textarea></label>
+ <label style="margin-top:10px">Attach your written report (optional)<input type="file" id="hrf" accept=".pdf,.docx,.txt,image/*"></label><p class="tiny" id="hrfn">Word (.docx), PDF and text files are read and included in the analysis. Photos and scans can't be read yet.</p>
+ <p style="margin:12px 0 0"><button type="button" class="btn" data-act="hanl">Analyse assessments and report</button></p><div id="hanout"></div><p class="err" id="e-h"></p></div>`;
+function visitForm(sc,lock){
+ return `<form id="fm" class="frm" novalidate><p class="lede">Tick every indicator you did during this visit. Each one is counted separately.</p>
+ <div class="grid3"><label>Sub-county<select id="fsc" ${lock?'disabled':''}>${scOpts(sc)}</select></label><label>Ward<select id="fw"><option value="">All wards</option>${wardOpts(sc)}</select></label>
+ <label>Type<select id="fty">${tyOpts('','All types')}</select></label><label>School or institution<select id="fs">${instOpts(sc,'','')}</select></label>
+ <label>Date of visit<input type="date" id="fd" value="${TODAY}" max="${TODAY}"></label></div><p class="err" id="e-s"></p>
+ <p style="margin:4px 0 0"><button type="button" class="btn" data-act="nsch">Not in the list? Add it</button></p>
+ <div class="sec" id="nsch" hidden><h2>Add a school or institution</h2><p class="tiny">It is added to the register for the ward chosen above.</p>
+ <div class="grid3"><label>Type<select id="nsty">${tyOpts('sch')}</select></label><label>Name<input type="text" id="nsn" maxlength="80" autocomplete="off"></label><label id="nslvl">School level<select id="nslv">${opts(LVL)}</select></label><label>Ownership<select id="nspv">${opts(['Public','Private'])}</select></label><label id="nsbdw"><span id="nsbdl">${CAT.sch.slpq}</span><select id="nsbd">${opts(['No','Yes'])}</select></label>${numL('nsb',CAT.sch.pop[0])}${numL('nsg',CAT.sch.pop[1])}</div>
+ <button type="button" class="btn pri" data-act="nsave">Add</button><p class="err" id="e-ns"></p></div>
+ <fieldset class="inds" id="indf">${indChecks('sch')}</fieldset><p class="tiny" id="indn"></p><p class="err" id="e-i"></p>
+ <div class="sec" id="sec-insp" hidden><h2>Inspection checklist</h2><label style="max-width:340px">Type of inspection<select id="ity">${opts(['Routine','Follow-up','Complaint','Pre-opening / registration'])}</select></label><div id="cks">${ckRows(null)}</div>
+ <div class="scorebox"><span id="scv">–</span><span id="sco" class="sub" style="margin:0">Score every item to see the compliance score</span></div><p class="tiny">Compliant at 80% and above, notice issued at 50 to 79%, closure recommended below 50%.</p>
+ <label style="margin-top:16px">Inspection report: your findings and remarks<textarea id="irep" maxlength="3000" placeholder="Describe what you found, what you discussed with the person in charge and what was agreed."></textarea></label>
+ <label style="margin-top:10px">Attach your written report (optional)<input type="file" id="irf" accept=".pdf,.docx,.txt,image/*"></label><p class="tiny" id="irfn">Word (.docx), PDF and text files are read and included in the analysis. Photos and scans can't be read yet.</p>
+ <p style="margin:12px 0 0"><button type="button" class="btn" data-act="anl">Analyse checklist and report</button></p><div id="anout"></div><p class="err" id="e-insp"></p></div>
+ <div class="sec" id="sec-he" hidden><h2>Health education session</h2><div class="grid3"><label>Topic<select id="htp">${opts(HET.concat(CFG.he||[]))}<option value="__new">Other: add a new topic</option></select></label><label id="htpnl" hidden>New topic<input type="text" id="htpn" maxlength="60" autocomplete="off"></label><label>Main audience<select id="hau">${opts(CAT.sch.aud)}</select></label><label>Method<select id="hme">${opts(['Talk','Demonstration','Drama','Materials distributed'])}</select></label></div><div id="hreach">${reach('h','sch')}</div><p class="err" id="e-he"></p></div>
+ <div class="sec" id="sec-club" hidden><h2>Health club or committee</h2><div class="seg" role="radiogroup" aria-label="Club visit type"><label><input type="radio" name="ckind" value="form" checked><span>New club formed</span></label><label><input type="radio" name="ckind" value="assess"><span>Assessing an existing club</span></label></div>
+ <div class="grid3" id="cmem">${num('cmb','Members: male')}${num('cmg','Members: female')}<label>Patron or chairperson<input type="text" id="cpt" autocomplete="off" maxlength="60"></label></div>
+ <fieldset class="inds"><legend>Operational criteria met</legend>${CC.map((c,i)=>`<label class="chk"><input type="checkbox" id="cc${i}">${c}</label>`).join('')}</fieldset><p id="cst" class="sub" style="margin-top:10px">Status: formed, not yet operational (0 of 4 criteria met)</p><p class="err" id="e-club"></p></div>
+ <div class="sec" id="sec-wash" hidden><h2>WASH sensitization</h2><fieldset class="inds" style="margin-top:0"><legend>Topics covered</legend>${WTL().map((t,i)=>`<label class="chk"><input type="checkbox" id="wt${i}">${esc(t)}</label>`).join('')}</fieldset><label style="margin-top:10px">Other topic (optional)<input type="text" id="wtn" maxlength="60" autocomplete="off"></label>
+ <div class="grid3"><label>Main audience<select id="wau">${opts(CAT.sch.aud.concat(['Food handlers','Cleaners']))}</select></label>${num('wdm','Demonstrations done')}</div><div id="wreach">${reach('w','sch')}</div>
+ <label>Action point agreed (optional)<input type="text" id="wap" autocomplete="off" maxlength="200" placeholder="For example: install a handwashing station at the toilets"></label><p class="err" id="e-wash"></p></div>
+ ${hosSections()}
+ <div class="act"><button class="btn pri" type="submit" id="fsave">Save visit</button><span class="tiny">${navigator.onLine?'Saved visits go to '+esc(supN(sc))+' for approval and appear straight away in the reports.':'You are offline. The visit is kept on this device and sent when you are back online.'}</span></div></form>`}
+function onInst(){const s=SM[$('#fs').value],cat=s?s.cat:'sch',C=CAT[cat];$('#indf').innerHTML=indChecks(cat);document.querySelectorAll('#fm .sec[id^="sec-"]').forEach(x=>x.hidden=true);
+ $('#indn').textContent=cat==='chh'||cat==='pri'?`Only the inspection is set up for ${C.pl.toLowerCase()} so far.`:cat==='hos'?'Health facilities use their own six indicators. Tick each assessment you did.':'';
+ $('#cks').innerHTML=ckRows(s);upScore();$('#hreach').innerHTML=reach('h',cat);$('#wreach').innerHTML=reach('w',cat);$('#hau').innerHTML=opts(C.aud);$('#wau').innerHTML=opts(C.aud.concat(['Food handlers','Cleaners']));$('#anout').innerHTML='';$('#hanout').innerHTML='';if(s)$('#fw').value=s.w}
+const score=it=>{let a=0,m=0;it.forEach(v=>{if(v>=0){a+=v;m+=2}});return m?Math.round(a*100/m):0};
+const outc=s=>s>=80?'Compliant':s>=50?'Notice issued':'Closure recommended';
+function upScore(){const s=SM[$('#fs').value],it=CK.map((c,i)=>{if(c[0]==='dorm'&&s&&!s.bd)return -1;const e=document.querySelector(`input[name=ck${i}]:checked`);return e?+e.value:null});
+ if(it.includes(null)){$('#scv').textContent='–';$('#sco').textContent=`${it.filter(v=>v!==null&&v>=0).length} of ${it.filter(v=>v!==-1).length} items scored`;return null}
+ const v=score(it);$('#scv').textContent=v+'%';$('#sco').textContent=outc(v);return it}
+const upClub=()=>{const n=CC.filter((c,i)=>$('#cc'+i).checked).length;$('#cst').textContent=n===4?'Status: operational (all 4 criteria met)':`Status: formed, not yet operational (${n} of 4 criteria met)`};
+function hScores(){const on=HK.filter(k=>$('#i-'+k)?.checked),hi={};let done=true;
+ on.forEach(k=>{const items=HIND.find(h=>h[0]===k)[2],it=items.map((x,j)=>{const e=document.querySelector(`input[name=${k}${j}]:checked`);return e?+e.value:null});const el=$('#hs-'+k);
+  if(it.includes(null)){done=false;el.textContent=`${it.filter(v=>v!==null).length} of ${it.length} items scored`;return}
+  if(it.every(v=>v===-1)){el.textContent='All items N/A: not counted';return}const sc=score(it);hi[k]={it,sc};el.innerHTML=`Score ${pillS(sc)} ${outc(sc)}`});
+ const ks=Object.keys(hi),avg=ks.length?Math.round(ks.reduce((n,k)=>n+hi[k].sc,0)/ks.length):null;
+ if(!on.length||!done||avg==null){$('#hscv').textContent='–';$('#hsco').textContent='Overall score appears when the ticked assessments are complete';return null}
+ $('#hscv').textContent=avg+'%';$('#hsco').textContent=outc(avg)+` · average of ${ks.length} assessment${ks.length>1?'s':''}`;return{hi,avg}}
+const hItemsBad=hi=>Object.entries(hi).flatMap(([k,v])=>v.it.map((x,j)=>x===0?HIND.find(h=>h[0]===k)[2][j]:null).filter(Boolean));
+
+/* reading attached reports */
+const loadJS=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const inflate=async(u8,fm)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream(fm))).arrayBuffer());
+async function docxText(b){const v=new DataView(b.buffer,b.byteOffset,b.byteLength);let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)return'';let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),el=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nm=new TextDecoder().decode(b.subarray(p+46,p+46+nl));
+  if(nm==='word/document.xml'){const ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),data=b.subarray(ds,ds+cs),x=new TextDecoder().decode(m===8?await inflate(data,'deflate-raw'):data);return x.replace(/<\/w:p>/g,'\n').replace(/<w:tab\/>/g,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")}p+=46+nl+el+cl}return''}
+async function pdfSimple(b){const raw=new TextDecoder('latin1').decode(b),re=/stream\r?\n/g;let m,out='';while(m=re.exec(raw)){const s0=m.index+m[0].length;let en=raw.indexOf('endstream',s0);if(en<0)break;re.lastIndex=en;while(en>s0&&[10,13,32].includes(b[en-1]))en--;const bytes=b.subarray(s0,en);let s;try{s=new TextDecoder('latin1').decode(await inflate(bytes,'deflate'))}catch(e){s=new TextDecoder('latin1').decode(bytes)}
+  if(!/\bBT\b/.test(s))continue;(s.match(/\((?:\\.|[^\\)])*\)|T[jJ*dD]\b|'/g)||[]).forEach(t=>{out+=t[0]==='('?t.slice(1,-1).replace(/\\([nrt])/g,' ').replace(/\\\d{1,3}/g,' ').replace(/\\(.)/g,'$1'):' '});out+=' '}return out}
+async function pdfFull(buf){await loadJS(PDFJS+'pdf.min.js');await loadJS(PDFJS+'pdf.worker.min.js');const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';const d=await lib.getDocument({data:buf,isEvalSupported:false}).promise;let t='';for(let i=1;i<=Math.min(d.numPages,20);i++){const p=await d.getPage(i);t+=(await p.getTextContent()).items.map(x=>x.str).join(' ')+'\n'}return t}
+const fcache=new Map();
+async function fileText(f){if(!f)return'';if(fcache.has(f))return fcache.get(f);const n=f.name.toLowerCase();let t=null;try{
+ if(n.endsWith('.txt'))t=await f.text();
+ else if(n.endsWith('.docx'))t=await docxText(new Uint8Array(await f.arrayBuffer()));
+ else if(n.endsWith('.pdf')){const b=new Uint8Array(await f.arrayBuffer());try{t=await pdfFull(b.slice())}catch(e){t=''}if(!t||(t.match(/[A-Za-z]{3,}/g)||[]).length<5)t=await pdfSimple(b)}
+ }catch(e){console.warn(e);t=null}
+ if(t!=null){t=t.replace(/\s+/g,' ').trim().slice(0,20000);if((t.match(/[A-Za-z]{3,}/g)||[]).length<5)t=''}fcache.set(f,t);return t}
+async function reportText(taId,fileId){const typed=$('#'+taId).value.trim(),f=$('#'+fileId).files[0];let ft='',note='';if(f){ft=await fileText(f);if(ft==null||!ft.trim()){note=`Could not read "${f.name}". Photos, scans and old .doc files can't be read; type the key findings in the box instead.`;ft=''}}return{typed,ft,f,note,all:[typed,ft].filter(Boolean).join('\n')}}
+
+function anl(it,T,s,d){const text=T.all,cat=s?s.cat:'sch',sc=score(it),bad=CK.map((c,i)=>i).filter(i=>it[i]===0),part=CK.map((c,i)=>i).filter(i=>it[i]===1);
+ const th=THEMES.filter(x=>x[1].test(text)),risk=RISK.filter(x=>x[0].test(text)).map(x=>x[1]),mism=th.filter(x=>{const i=CK.findIndex(c=>c[0]===x[0]);return i>=0&&it[i]===2});
+ let prev=null;if(s)for(let i=R.length-1;i>=0;i--){const y=R[i];if(y.t==='insp'&&!y.h&&y.s===s.id&&y.d<=d){prev=y;break}}
+ const rec=prev&&prev.it?CK.map((c,i)=>i).filter(i=>prev.it[i]===0&&it[i]===0).map(i=>ckL(i,cat).toLowerCase()):[];
+ const nx=sc>=80&&!risk.length?'routine visit next term or quarter.':`re-inspect by ${fd(add(d,risk.length?14:30))}.`;
+ const src=T.typed&&T.ft?'your typed report and the attached file':T.ft?'the attached file':'your written report';
+ const html=`<div class="anl" role="status"><h3>Analysis of this inspection</h3><p><b>${sc}% · ${outc(sc)}</b>${prev?` · ${sc>=prev.sc?'up':'down'} ${Math.abs(sc-prev.sc)} points since the inspection on ${fd(prev.d)}`:' · first inspection on record'}</p>
+ ${bad.length?`<p class="rh">Priority actions</p><ol>${bad.map(i=>`<li>${ACTN[CK[i][0]]}</li>`).join('')}</ol>`:'<p>No items were scored not compliant.</p>'}
+ ${part.length?`<p class="rh">To improve</p><p>${part.map(i=>ckL(i,cat)).join(', ')}.</p>`:''}
+ ${rec.length?`<p class="warnbox">Not corrected since the last inspection: ${rec.join(', ')}.</p>`:''}
+ <p class="rh">From ${src}</p><p>${text?(th.length?'Issues described: '+th.map(x=>x[2].toLowerCase()).join(', ')+'.':'No specific facility issues picked up from the text.'):'No report written or attached yet.'}</p>${T.note?`<p class="warnbox">${esc(T.note)}</p>`:''}
+ ${mism.length?`<p class="warnbox">Please check: the report describes problems with ${mism.map(x=>x[2].toLowerCase()).join(', ')}, but the checklist scores ${mism.length>1?'them':'it'} as compliant.</p>`:''}
+ ${risk.map(x=>`<p class="warnbox">${x}</p>`).join('')}<p><b>Next step:</b> ${nx}</p><p class="tiny">This analysis follows fixed rules on the checklist and key words in the report.</p></div>`;
+ return{html,txt:`${sc}% (${outc(sc)}). ${bad.length?'Priority: '+bad.map(i=>ckL(i,cat).toLowerCase()).join(', ')+'. ':''}${th.length?'Report describes '+th.map(x=>x[2].toLowerCase()).join(', ')+'. ':''}${risk.join(' ')} Next step: ${nx}`,risk:risk.length>0}}
+function hanl(H,T,s,d){const text=T.all,th=HTHEMES.filter(x=>x[1].test(text)),risk=RISK.filter(x=>x[0].test(text)).map(x=>x[1]),bad=hItemsBad(H.hi),part=Object.entries(H.hi).flatMap(([k,v])=>v.it.map((x,j)=>x===1?HIND.find(h=>h[0]===k)[2][j]:null).filter(Boolean));
+ const mism=th.filter(x=>!H.hi[x[0]]||H.hi[x[0]].sc>=80);let prev=null;if(s)for(let i=R.length-1;i>=0;i--){const y=R[i];if(y.h&&y.s===s.id&&y.d<=d){prev=y;break}}
+ const nx=H.avg>=80&&!risk.length?'routine visit next quarter.':`re-assess by ${fd(add(d,risk.length?14:30))}.`;
+ const html=`<div class="anl" role="status"><h3>Analysis of this visit</h3><p><b>${H.avg}% overall · ${outc(H.avg)}</b>${prev?` · ${H.avg>=prev.sc?'up':'down'} ${Math.abs(H.avg-prev.sc)} points since ${fd(prev.d)}`:' · first assessment on record'}</p>
+ <p>${Object.entries(H.hi).map(([k,v])=>`${HN[k]}: ${pillS(v.sc)}`).join(' · ')}</p>
+ ${bad.length?`<p class="rh">Priority: standards not met</p><ol>${bad.map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p>No items were scored not compliant.</p>'}
+ ${part.length?`<p class="rh">Partly met</p><p>${part.join('; ')}.</p>`:''}
+ <p class="rh">From the written report</p><p>${text?(th.length?'Issues described: '+th.map(x=>x[2].toLowerCase()).join(', ')+'.':'No specific issues picked up from the text.'):'No report written or attached yet.'}</p>${T.note?`<p class="warnbox">${esc(T.note)}</p>`:''}
+ ${mism.length?`<p class="warnbox">Please check: the report mentions ${mism.map(x=>x[2].toLowerCase()).join(', ')}, but ${mism.length>1?'these were':'this was'} not assessed or scored as compliant.</p>`:''}
+ ${risk.map(x=>`<p class="warnbox">${x}</p>`).join('')}<p><b>Next step:</b> ${nx}</p><p class="tiny">This analysis follows fixed rules on the scores and key words in the report.</p></div>`;
+ return{html,txt:`${H.avg}% overall (${outc(H.avg)}). ${bad.length?'Priority: '+bad.join('; ').toLowerCase()+'. ':''}${risk.join(' ')} Next step: ${nx}`,risk:risk.length>0}}
+
+let saved='',busy=false;
+async function submitVisit(e){e.preventDefault();if(busy)return;document.querySelectorAll('#fm .err').forEach(x=>x.textContent='');let bad=false;const er=(id,m)=>{$('#'+id).textContent=m;bad=true};
+ const sid=$('#fs').value,d=$('#fd').value,on=[...document.querySelectorAll('#indf input:checked')].map(x=>x.id.slice(2)),v=id=>Math.max(0,parseInt($('#'+id).value,10)||0);
+ const rd=pre=>{const pa=$('#'+pre+'par').checked,o={b:v(pre+'b'),g:v(pre+'g'),tm:v(pre+'tm'),tf:v(pre+'tf'),pm:pa?v(pre+'pm'):0,pf:pa?v(pre+'pf'):0,om:v(pre+'om'),of:v(pre+'of')};return o};
+ if(!sid)er('e-s','Choose the school or institution you visited, or add it.');else if(!d||d>TODAY)er('e-s','Enter a visit date that is not in the future.');
+ if(!on.length)er('e-i','Tick at least one indicator.');
+ let it=null;if(on.includes('insp')){it=upScore();if(!it)er('e-insp','Score every checklist item before saving.')}
+ let Hs=null;if(on.some(k=>HK.includes(k))){Hs=hScores();if(!Hs)er('e-h','Score every item in the ticked assessments. Use N/A where an item does not apply.')}
+ const htp=$('#htp').value,htn=$('#htpn').value.trim();if(on.includes('he')){if(htp==='__new'&&!htn)er('e-he','Type the new topic.');else if(!all(rd('h')))er('e-he','Enter how many people were reached.')}
+ const kind=(document.querySelector('input[name=ckind]:checked')||{}).value;if(on.includes('club')&&kind==='form'&&v('cmb')+v('cmg')===0)er('e-club','Enter the number of club members.');
+ const wtn=$('#wtn').value.trim(),wtp=WTL().filter((t,i)=>$('#wt'+i).checked).concat(wtn?[wtn]:[]);
+ if(on.includes('wash')){if(!wtp.length)er('e-wash','Tick at least one topic, or type another topic.');else if(!all(rd('w')))er('e-wash','Enter how many people were reached.')}
+ if(bad){const f=document.querySelector('#fm .err:not(:empty)');f&&f.scrollIntoView({block:'center'});return}
+ busy=true;$('#fsave').textContent='Saving…';
+ const s=SM[sid],base={s:sid,d,o:myId,sc:s.sc,st:'pending',ts:Date.now()},recs=[],fs=[],said=[];const nid=()=>uidGen();
+ const fu=(rid,src,txt,days)=>fs.push({id:'f-'+rid,rid,s:sid,sc:s.sc,w:s.w,pl:s.n,src,txt:txt.slice(0,300),due:add(d,days),done:false,ts:Date.now()});
+ if(it){const T=await reportText('irep','irf'),A=anl(it,T,s,d),sc=score(it),x={...base,id:nid(),t:'insp',ty:$('#ity').value,it,sc,out:outc(sc),an:A.txt};if(T.typed)x.rep=T.typed;if(T.ft)x.rft=T.ft.slice(0,8000);if(T.f)x.rf=T.f.name;recs.push(x);
+  said.push(`inspection (${sc}%, ${x.out.toLowerCase()})${T.all?' with report and analysis':''}`);const bd=CK.map((c,i)=>i).filter(i=>it[i]===0).map(i=>ckL(i,s.cat).toLowerCase());if(x.out!=='Compliant'||A.risk)fu(x.id,'Inspection','Correct defects: '+(bd.join(', ')||'items marked partly compliant or described in the report'),A.risk?14:30)}
+ if(Hs){const T=await reportText('hrep','hrf'),A=hanl(Hs,T,s,d),x={...base,id:nid(),t:'insp',h:1,ty:$('#hty').value,it:[],hi:Hs.hi,sc:Hs.avg,out:outc(Hs.avg),an:A.txt};if(T.typed)x.rep=T.typed;if(T.ft)x.rft=T.ft.slice(0,8000);if(T.f)x.rf=T.f.name;recs.push(x);
+  said.push(`health facility assessment (${Hs.avg}% overall)`);const bd=hItemsBad(Hs.hi);if(bd.length||A.risk)fu(x.id,'Health facility assessment','Correct: '+(bd.slice(0,4).join('; ').toLowerCase()||'issues in the written report'),A.risk?14:30)}
+ const newTopics={he:[...(CFG.he||[])],wash:[...(CFG.wash||[])]};let topicsChanged=false;
+ if(on.includes('he')){const tp=htp==='__new'?htn:htp;recs.push({...base,id:nid(),t:'he',tp,au:$('#hau').value,me:$('#hme').value,...rd('h')});said.push('health education session');if(htp==='__new'&&!HET.concat(newTopics.he).includes(htn)){newTopics.he.push(htn);topicsChanged=true}}
+ if(on.includes('club')){recs.push({...base,id:nid(),t:'club',k:kind,mb:v('cmb'),mg:v('cmg'),pt:$('#cpt').value.trim(),cr:CC.map((c,i)=>$('#cc'+i).checked)});said.push(kind==='form'?'new health club':'health club assessment')}
+ if(on.includes('wash')){const ap=$('#wap').value.trim().slice(0,200),x={...base,id:nid(),t:'wash',tp:wtp,au:$('#wau').value,...rd('w'),dm:v('wdm'),ap};recs.push(x);said.push('WASH sensitization');if(wtn&&!WTL().includes(wtn)){newTopics.wash.push(wtn);topicsChanged=true}if(ap)fu(x.id,'WASH sensitization',ap,30)}
+ let okAll=true;for(const x of recs)okAll=(await put('rec/'+x.id,x))&&okAll;for(const f of fs)okAll=(await put('fu/'+f.id,f))&&okAll;if(topicsChanged)await put('cfg/topics',newTopics);
+ busy=false;saved=`<b>${okAll?'Saved':'Kept on this device'}:</b> ${esc(s.n)}, ${esc(wn(s.w))} ward: ${said.join(', ')}.${fs.length?` ${fs.length} follow-up${fs.length>1?'s':''} created.`:''} ${okAll?'Sent to '+esc(supN(s.sc))+' for approval.':'It will be sent when you are back online.'}`;
+ if(location.hash==='#officer')oScr='home';formLock=false;render(true);scrollTo(0,0)}
+function vRecord(){const m=me(),sc=m.role==='county'||isAdm?(scope()==='all'?'NTE':scope()):m.sc,msg=saved;saved='';return `<section style="padding-top:18px"><h1>Record a visit</h1>${msg?`<div class="saved" role="status">${msg}</div>`:''}${visitForm(sc,!(m.role==='county'||isAdm)||scope()!=='all')}</section>`}
+
+/* ---------- register ---------- */
+const pos=id=>Math.max(0,parseInt($('#'+id).value,10)||0);
+const dup=(w,n)=>S.some(s=>s.w===w&&s.n.toLowerCase()===n.toLowerCase());
+async function addInst(o){const s={id:'i-'+uidGen(),w:o.w,n:o.n,sc:o.w.split('|')[0],cat:o.cat,pv:o.pv,bd:o.bd,b:o.b,g:o.g,by:myId,ts:Date.now()};if(o.cat==='sch')s.lv=o.lv;await put('inst/'+s.id,s);rebuild();return s}
+const typeBits=(t,pre)=>{$('#'+pre+'lvl').hidden=t!=='sch';$('#'+pre+'bdw').hidden=t==='hos';$('#'+pre+'bdl').textContent=CAT[t].slpq;$('#'+pre+'bl').textContent=CAT[t].pop[0];$('#'+pre+'gl').textContent=CAT[t].pop[1]};
+const sizeTxt=s=>s.cat==='hos'?`${fmt(s.b)} beds · ${fmt(s.g)} staff`:`${fmt((+s.b||0)+(+s.g||0))} (${CAT[s.cat].pop[0].split(':')[1].trim().toLowerCase()} ${fmt(s.b)}, ${CAT[s.cat].pop[1].split(':')[1].trim().toLowerCase()} ${fmt(s.g)})`;
+function regRows(){const q=($('#sq')?.value||'').toLowerCase(),ty=$('#sty')?.value||'',wf=$('#swd')?.value||'',sc=scope(),li={},cl={};R.forEach(x=>{if(x.t==='insp')li[x.s]=x;if(x.t==='club')cl[x.s]=x});
+ const L=S.filter(s=>(sc==='all'||s.sc===sc)&&(!ty||s.cat===ty)&&(!wf||s.w===wf)&&s.n.toLowerCase().includes(q)).sort((a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||a.sc.localeCompare(b.sc)||a.n.localeCompare(b.n));
+ return L.map(s=>{const i=li[s.id],c=cl[s.id];return `<tr id="sr-${esc(s.id)}"><td>${esc(s.n)}</td><td>${tyTag(s.cat)}</td><td>${esc(wn(s.w))}</td><td>${SCN[s.sc]}</td><td>${s.cat==='sch'?esc(s.lv)+' · ':''}${s.pv?'Private':'Public'}${s.bd?' · '+CAT[s.cat].slp.toLowerCase():''}</td><td>${sizeTxt(s)}</td><td>${i?`${pillS(i.sc)} ${fd(i.d)}`:'Not yet'}</td><td>${s.cat==='sch'||s.cat==='col'?(c?((c.cr||[]).every(Boolean)?'Operational':'Formed'):'None'):'–'}</td><td><button class="btn" data-act="rmq" data-id="${esc(s.id)}">Remove</button></td></tr>`}).join('')||`<tr><td colspan="9">${S.length?'Nothing matches.':'The register is empty. Add schools and institutions as you visit them, or send the county list to be loaded.'}</td></tr>`}
+function rmList(sc){const L=INST.filter(s=>s.rm&&(sc==='all'||s.sc===sc));if(!L.length)return'';
+ return `<details class="ar" style="margin-bottom:44px"><summary>Removed (${L.length})</summary><ul class="fl" style="margin:0">${L.map(s=>`<li><div><b>${esc(s.n)}</b><small>${CAT[s.cat].n} · ${esc(wn(s.w))} ward, ${SCN[s.sc]} · ${esc(s.rm)}</small></div><button class="btn" data-act="rmu" data-id="${esc(s.id)}">Restore</button></li>`).join('')}</ul></details>`}
+function vSchools(){const sc=scope(),ws=sc==='all'?SC.flatMap(c=>c.w.map(w=>[c.id+'|'+w,w+' · '+c.n])):SC.find(c=>c.id===sc).w.map(w=>[sc+'|'+w,w]),inS=S.filter(s=>sc==='all'||s.sc===sc),asc=sc==='all'?'NTE':sc;
+ return `<section style="padding-top:18px"><h1>Register of schools and institutions</h1><p class="lede">${inS.length} in ${where(sc)}${inS.length?': '+CATS.map(c=>`${inS.filter(s=>s.cat===c).length} ${CAT[c].pl.toLowerCase()}`).join(', '):''}. Coverage is measured against this register.</p>
+ <div class="rctl"><label style="flex:1 1 220px">Search<input type="search" id="sq" placeholder="Name"></label><label>Type<select id="sty">${tyOpts('','All types')}</select></label><label>Ward<select id="swd"><option value="">All wards</option>${ws.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></label></div>
+ <p><button class="btn pri" data-act="asch">+ Add a school or institution</button></p>
+ <form class="sec frm" id="as" hidden novalidate><h2>Add to the register</h2><div class="grid3"><label>Type<select id="asty">${tyOpts('sch')}</select></label><label>Name<input type="text" id="asn" maxlength="80" autocomplete="off"></label><label>Sub-county<select id="assc" ${sc!=='all'?'disabled':''}>${scOpts(asc)}</select></label><label>Ward<select id="asw"><option value="">Choose a ward</option>${wardOpts(asc)}</select></label><label id="aslvl">School level<select id="aslv">${opts(LVL)}</select></label><label>Ownership<select id="aspv">${opts(['Public','Private'])}</select></label><label id="asbdw"><span id="asbdl">${CAT.sch.slpq}</span><select id="asbd">${opts(['No','Yes'])}</select></label>${numL('asb',CAT.sch.pop[0])}${numL('asg',CAT.sch.pop[1])}</div><div class="act" style="margin:8px 0 0"><button class="btn pri" type="submit">Add</button><button class="btn" type="button" data-act="asch">Cancel</button></div><p class="err" id="e-as"></p></form>
+ <div style="margin-bottom:24px"><table class="stack"><thead><tr><th>Name</th><th>Type</th><th>Ward</th><th>Sub-county</th><th>Details</th><th>Size</th><th>Last inspection</th><th>Health club</th><th></th></tr></thead><tbody id="stb">${regRows()}</tbody></table></div>${rmList(sc)}</section>`}
+async function submitAS(e){e.preventDefault();const er=m=>{$('#e-as').textContent=m},n=$('#asn').value.trim(),w=$('#asw').value,cat=$('#asty').value;
+ if(n.length<3)return er('Enter the name.');if(!w)return er('Choose the ward.');if(dup(w,n))return er('This name is already registered in this ward.');
+ const s=await addInst({cat,n,w,lv:$('#aslv').value,pv:$('#aspv').value==='Private',bd:cat==='hos'?pos('asb')>0:$('#asbd').value==='Yes',b:pos('asb'),g:pos('asg')});formLock=false;render(true);toast(`${s.n} added to ${wn(w)} ward`)}
+
+/* ---------- approvals ---------- */
+function vApprove(){const sc=scope(),L=R.filter(x=>x.st!=='approved'&&x.st!=='returned'&&!x._q&&(sc==='all'||SM[x.s].sc===sc)).reverse();
+ return `<section style="padding-top:18px"><h1>Approvals</h1><p class="lede">Entries from officers in ${where(sc)} waiting for the sub-county PHO. Approve them, or return them with a comment so the officer can correct them.</p>
+ ${L.length?`<ul class="fl">${L.slice(0,100).map(x=>`<li><div>${feedLine(x)}${x.an?`<small style="margin-top:4px">${esc(x.an)}</small>`:''}${x.rep?`<small>Report: ${esc(x.rep.slice(0,240))}${x.rep.length>240?'…':''}</small>`:''}${x.rf?`<small>Attached: ${esc(x.rf)}</small>`:''}<label style="margin-top:8px;font-size:14px">Comment if returning<input type="text" id="cm-${esc(x.id)}" maxlength="200" autocomplete="off"></label></div><div class="ctl2" style="display:flex;flex-direction:column;gap:8px"><button class="btn pri" data-act="apv" data-id="${esc(x.id)}">Approve</button><button class="btn" data-act="ret" data-id="${esc(x.id)}">Return</button></div></li>`).join('')}</ul>`:empty('Nothing is waiting for approval.')}</section>`}
+
+/* ---------- reports ---------- */
+let rp={k:'month',i:0,sc:null,cat:''},tab=[];
+const KN={week:'Weekly',month:'Monthly',quarter:'Quarterly'};
+const reachKF=(y,cat)=>{const C=CAT[cat]||null;return[[C?`${C.res.toLowerCase()} reached, ${C.m.toLowerCase()} / ${C.f.toLowerCase()}`:'learners and residents reached, male / female',`${fmt(y.b)} / ${fmt(y.g)}`],[C?`${C.stf.toLowerCase()} reached, male / female`:'teachers and staff reached, male / female',`${fmt(y.tm)} / ${fmt(y.tf)}`],[C?`${C.vis.toLowerCase()} reached, male / female`:'parents and visitors reached, male / female',`${fmt(y.pm)} / ${fmt(y.pf)}`],['others reached, male / female',`${fmt(y.om)} / ${fmt(y.of)}`]]};
+function summ(x,q,rows){const nm=q.cat?CAT[q.cat].pl.toLowerCase():'schools and institutions',p=[],four=!q.cat||q.cat==='sch'||q.cat==='col';
+ if(!x.n)return 'No entries were recorded for this period and area.';
+ p.push(`${x.I.sch} of ${x.reg} registered ${nm} (${x.I.cov}%) were inspected${x.I.sch?`, and ${x.I.comp}% of them met the compliance standard, with an average score of ${x.I.avg}%`:''}.`);
+ if(x.I.def.length)p.push(`The most common defect was ${x.I.def[0][0].toLowerCase()}${x.I.def[1]?`, followed by ${x.I.def[1][0].toLowerCase()}`:''}.`);
+ if(x.I.fu)p.push(`${x.I.fu} follow-up inspection${x.I.fu>1?'s were':' was'} done, and scores changed by ${x.I.imp>0?'+':''}${x.I.imp} points on average.`);
+ if(four){p.push(`${x.H.n} health education session${x.H.n===1?'':'s'} reached ${fmt(all(x.H))} people. ${x.W.n} WASH sensitization session${x.W.n===1?'':'s'} reached ${fmt(all(x.W))} people${x.W.ap?`, and ${x.W.apd}% of the action points agreed have been completed`:''}.`);
+  if(x.C.tot)p.push(`${x.C.tot} have a health club or committee, and ${x.C.op} of these (${x.C.opp}%) meet all four criteria for an operational club.`)}
+ const s=[...rows].filter(r=>r[1].reg).sort((a,b)=>b[1].I.cov-a[1].I.cov);if(s.length>1)p.push(`Inspection coverage was highest in ${s[0][0]} (${s[0][1].I.cov}%) and lowest in ${s.at(-1)[0]} (${s.at(-1)[1].I.cov}%).`);
+ return p.join(' ')}
+function hosSec(per,q){if(q.cat&&q.cat!=='hos')return'';const L=R.filter(x=>x.h&&x.d>=per.f&&x.d<=per.t&&(q.sc==='all'||SM[x.s].sc===q.sc));if(!L.length)return'';
+ const rows=HIND.map(([k,n,items])=>{const a=L.filter(x=>x.hi&&x.hi[k]),fails=items.map((it,j)=>[it,a.filter(x=>x.hi[k].it[j]===0).length]).sort((p,q2)=>q2[1]-p[1]);return[n,a.length,a.length?Math.round(a.reduce((s2,x)=>s2+x.hi[k].sc,0)/a.length)+'%':'–',a.length?pct(a.filter(x=>x.hi[k].sc>=80).length,a.length)+'%':'–',fails[0]&&fails[0][1]?fails[0][0]:'–']});
+ const allF={};L.forEach(x=>hItemsBad(x.hi||{}).forEach(b=>allF[b]=(allF[b]||0)+1));
+ return `<section><h3>Hospitals and health facilities: assessments</h3>${kf([['facilities assessed',new Set(L.map(x=>x.s)).size],['assessment visits',L.length],['average overall score',Math.round(L.reduce((n,x)=>n+x.sc,0)/L.length)+'%']])}${tableH(['Indicator','Assessments','Average score','Compliant','Most common failing item'],rows,false)}${Object.keys(allF).length?`<p class="sub" style="margin-top:16px">Items most often scored not compliant</p>${bars(Object.entries(allF).sort((a,b)=>b[1]-a[1]).slice(0,6))}`:''}</section>`}
+function vReports(){const P=periods();if(!P[rp.k][rp.i])rp.i=0;rp.sc=county()?(rp.sc||scope()):scope();if(!county())rp.sc=scope();
+ const per=P[rp.k][rp.i],sc=rp.sc,q={sc,cat:rp.cat},x=rep(per.f,per.t,q),four=!rp.cat||rp.cat==='sch'||rp.cat==='col';
+ const rows=sc==='all'?SC.map(c=>[c.n,rep(per.f,per.t,{sc:c.id,cat:rp.cat})]):SC.find(c=>c.id===sc).w.map(w=>[w,rep(per.f,per.t,{sc,w:sc+'|'+w,cat:rp.cat})]);
+ const hd=[sc==='all'?'Sub-county':'Ward','Registered','Inspected','Coverage','Compliant','HE sessions','People reached (HE)','Club visits','WASH sessions','People reached (WASH)'];
+ const line=(n,y)=>[n,y.reg,y.I.sch,y.I.cov+'%',y.I.sch?y.I.comp+'%':'–',y.H.n,fmt(all(y.H)),y.C.v,y.W.n,fmt(all(y.W))];
+ tab=[hd,...rows.map(([n,y])=>line(n,y)),line('Total',x)];if(!four)tab=tab.map(r=>r.slice(0,5));
+ const byType=rp.cat?'':`<section><h3>By type of institution</h3>${tableH(['Type','Registered','Inspected','Coverage','Compliant','HE sessions','Club visits','WASH sessions'],CATS.map(c=>{const y=rep(per.f,per.t,{sc,cat:c}),f4=c==='sch'||c==='col';return[CAT[c].pl,y.reg,y.I.sch,y.I.cov+'%',y.I.sch?y.I.comp+'%':'–',f4?y.H.n:'–',f4?y.C.v:'–',f4?y.W.n:'–']}),false)}</section>`;
+ const appr=R.filter(y=>y.d>=per.f&&y.d<=per.t&&(sc==='all'||SM[y.s].sc===sc)),apc=appr.filter(y=>y.st==='approved').length;
+ return `<section style="padding-top:18px"><h1>Reports</h1><p class="lede">Written up automatically from officers' entries. Pick a period, area and type.</p>
+ <div class="rctl"><div class="segb" role="group" aria-label="Report type">${Object.keys(KN).map(k=>`<button class="btn ${rp.k===k?'on':''}" data-act="rk" data-k="${k}" aria-pressed="${rp.k===k}">${KN[k]}</button>`).join('')}</div>
+ <label>Period<select id="rpi">${P[rp.k].map((p,i)=>`<option value="${i}" ${i===rp.i?'selected':''}>${p.l}</option>`).join('')}</select></label>
+ <label>Area<select id="rsc" ${county()?'':'disabled'}><option value="all">All 11 sub-counties</option>${scOpts(sc)}</select></label>
+ <label>Type<select id="rty">${tyOpts(rp.cat,'All schools and institutions')}</select></label>
+ <button class="btn" data-act="cprep">Copy report text</button><button class="btn" data-act="cptab">Copy table for Excel</button></div>
+ <article class="doc" id="doc"><p class="org">Nakuru County Department of Public Health</p><h2 style="font-size:clamp(22px,3vw,32px)">Schools and Institutional Health: ${KN[rp.k].toLowerCase()} report</h2>
+ <p class="sub">${per.l} · ${sc==='all'?'All 11 sub-counties, 55 wards':SCN[sc]+' sub-county, '+SC.find(c=>c.id===sc).w.length+' wards'}${sc!=='all'&&scPHO(sc)?' · Sub-county PHO: '+esc(scPHO(sc)):''} · ${rp.cat?CAT[rp.cat].pl:'All types'} · ${x.reg} registered · ${x.n} entries, ${apc} approved</p>
+ <h3>Summary</h3><p>${summ(x,q,rows)}</p><p class="tiny">This summary is written automatically from the figures below.</p>
+ <section${rp.cat==='hos'?' hidden':''}><h3>Inspection for public health compliance${!rp.cat?' (all types)':''}</h3>${kf([['inspected ('+x.I.cov+'% of register)',x.I.sch],['of those inspected compliant',x.I.sch?x.I.comp+'%':'–'],['average compliance score',x.I.n?x.I.avg+'%':'–'],['notices issued',x.I.not],['follow-up inspections',x.I.fu],['average score change on re-inspection',(x.I.imp>0?'+':'')+x.I.imp]])}
+ ${x.I.def.length?`<p class="sub">Items scored not compliant, by number of inspections</p>${bars(x.I.def.slice(0,6))}`:''}${x.I.rp?`<p class="sub" style="margin-top:18px">Issues described in officers' written reports (${x.I.rp} of ${x.I.n} inspections had a report)</p>${bars(x.I.th.slice(0,6))}`:''}</section>
+ ${hosSec(per,q)}
+ <section${four?'':' hidden'}><h3>Health education sessions held</h3>${kf([['sessions held',x.H.n],['places reached',x.H.sch],...reachKF(x.H,rp.cat)])}${x.H.n?`<p class="sub">Sessions by topic</p>${bars(Object.entries(x.H.tp).sort((a,b)=>b[1]-a[1]))}`:''}</section>
+ <section${four?'':' hidden'}><h3>Formation and operationalization of health clubs</h3>${kf([['with a health club or committee ('+x.C.cov+'% of register)',x.C.tot],['fully operational ('+x.C.opp+'%)',x.C.op],['new clubs formed this period',x.C.nw],['club visits and assessments',x.C.v]])}</section>
+ <section${four?'':' hidden'}><h3>WASH sensitization</h3>${kf([['sessions held',x.W.n],['places reached',x.W.sch],...reachKF(x.W,rp.cat),['demonstrations done',x.W.dm],['action points agreed ('+x.W.apd+'% completed)',x.W.ap]])}</section>
+ ${byType}<section><h3>Breakdown by ${sc==='all'?'sub-county':'ward'}</h3>${tableH(tab[0],tab.slice(1))}</section></article></section>`}
+
+/* ---------- follow-ups ---------- */
+let ff='over';
+const fuItem=f=>{const od=Math.round((pd(TODAY)-pd(f.due))/864e5),s=SM[f.s];return `<li><div><b>${esc(f.pl)}</b><small>${s?CAT[s.cat].n+' · ':''}${esc(wn(f.w))} ward, ${SCN[f.sc]} · from ${esc(String(f.src).toLowerCase())}</small>${esc(f.txt)}<div class="due ${!f.done&&od>0?'bad pill':''}">${f.done?'Closed':od>0?`Overdue by ${od} days`:`Due ${fd(f.due)}`}</div></div>${f.done?'':`<button class="btn" data-act="done" data-id="${esc(f.id)}">Done</button>`}</li>`};
+function vFollow(){const sc=scope(),L=F.filter(f=>sc==='all'||f.sc===sc);const G2={over:L.filter(f=>!f.done&&f.due<TODAY),open:L.filter(f=>!f.done&&f.due>=TODAY),done:L.filter(f=>f.done)};
+ const lab={over:'Overdue',open:'Due soon',done:'Closed'},list=[...G2[ff]].sort((a,b)=>ff==='done'?(a.due<b.due?1:-1):(a.due<b.due?-1:1)),shown=list.slice(0,100);
+ return `<section style="padding-top:18px"><h1>Follow-ups</h1><p class="lede">Defects from inspections and agreed action points stay here until they are closed. ${where(sc)}.</p>
+ <div class="tabs" role="group" aria-label="Follow-up status">${Object.keys(lab).map(k=>`<button class="btn ${ff===k?'on':''}" data-act="ff" data-k="${k}" aria-pressed="${ff===k}">${lab[k]} · ${G2[k].length}</button>`).join('')}</div>
+ <ul class="fl">${shown.map(fuItem).join('')||'<li>Nothing here.</li>'}</ul>${list.length>shown.length?`<p class="tiny">Showing the first 100 of ${list.length}.</p>`:''}</section>`}
+
+/* ---------- sub-counties and wards ---------- */
+function vAreas(){const Q=periods().quarter[0],sc=scope(),list=SC.filter(c=>sc==='all'||c.id===sc),hd=['Registered','Inspected','Coverage','Compliant','HE sessions','Club visits','WASH sessions'];
+ const cells=y=>[y.reg,y.I.sch,y.I.cov+'%',y.I.sch?y.I.comp+'%':'–',y.H.n,y.C.v,y.W.n].map(v=>`<td>${v}</td>`).join('');
+ return `<section style="padding-top:18px"><h1>Sub-counties and wards</h1><p class="lede">Nakuru County has 11 sub-counties and 55 wards. Figures are for this quarter.</p>
+ ${sc==='all'?`<h2 style="margin-top:22px">All sub-counties</h2><div class="scroll"><table class="cmp"><thead><tr><th>Sub-county</th><th>Wards</th>${hd.map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${list.map(c=>`<tr><td>${c.n}</td><td>${c.w.length}</td>${cells(rep(Q.f,Q.t,{sc:c.id}))}<td>${county()?`<button class="btn" data-act="drill" data-sc="${c.id}">Open ${c.n}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+ <h2 style="margin-top:26px">Wards in each sub-county</h2>${list.map((c,i)=>`<details class="ar" ${sc!=='all'||i===0?'open':''}><summary>${c.n} · ${c.w.length} wards</summary><div class="scroll"><table><thead><tr><th>Ward</th>${hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${c.w.map(w=>`<tr><td>${esc(w)}</td>${cells(rep(Q.f,Q.t,{sc:c.id,w:c.id+'|'+w}))}</tr>`).join('')}</tbody></table></div></details>`).join('')}
+ <p class="tiny" style="margin:16px 0 44px">Ward names follow the IEBC county assembly wards.</p></section>`}
+
+/* ---------- staff (owner and editors) ---------- */
+let hits=[];
+const roleSel=(id,v)=>`<select id="${id}">${Object.entries(ROLE).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
+const scSel=(id,v)=>`<select id="${id}"><option value="all" ${v==='all'?'selected':''}>Whole county</option>${SC.map(c=>`<option value="${c.id}" ${c.id===v?'selected':''}>${c.n}</option>`).join('')}</select>`;
+function vStaff(){if(!isAdm)return empty('Only staff managers can see this page.');const rq=Object.values(REQ),st=Object.values(STAFF).sort((a,b)=>(a.sc||'').localeCompare(b.sc||'')||nameOf(a.id).localeCompare(nameOf(b.id)));
+ return `<section style="padding-top:18px"><h1>Staff</h1><p class="lede">Who can use the system, their sub-county and their role. Officers record visits for their own sub-county; sub-county PHOs also approve entries; the county office sees and opens every sub-county.</p>
+ <h2 style="margin-top:20px">Requests to join (${rq.length})</h2>${rq.length?`<ul class="fl stl">${rq.map(x=>`<li><div><b>${esc(nameOf(x.id))}</b><small>${esc(x.email||'')} · asked on ${x.ts?new Date(x.ts).toLocaleDateString('en-GB'):''}</small><div class="ctl2" style="margin-top:6px">${scSel('rqs-'+x.id,x.sc)}${roleSel('rqr-'+x.id,x.role)}</div></div><div class="ctl2"><button class="btn pri" data-act="rqok" data-id="${esc(x.id)}">Approve</button><button class="btn" data-act="rqno" data-id="${esc(x.id)}">Decline</button></div></li>`).join('')}</ul>`:empty('No requests waiting. People who open the page and are not on the list can ask to join.')}
+ <h2 style="margin-top:20px">Staff list (${st.length})</h2>${st.length?`<ul class="fl stl">${st.map(x=>`<li><div><b>${esc(nameOf(x.id))}</b>${x.email?`<small>${esc(x.email)}</small>`:''}<div class="ctl2" style="margin-top:6px">${scSel('sts-'+x.id,x.sc)}${roleSel('str-'+x.id,x.role)}<label class="chk" style="min-height:40px;padding:6px 10px"><input type="checkbox" id="sta-${esc(x.id)}" ${x.adm?'checked':''}>Can manage staff</label><button class="btn" data-act="stsave" data-id="${esc(x.id)}">Save</button></div></div><button class="btn" data-act="stdel" data-id="${esc(x.id)}">Remove</button></li>`).join('')}</ul>`:empty('No staff yet.')}
+ <p class="tiny" style="margin:16px 0 44px">Anyone can sign in, but only people on this list can see or record data. Ask staff to sign in and send a request; it then appears above.</p></section>`}
+const hitList=()=>hits.map(h=>`<li><span>${esc(h.name||'Someone')}</span>${STAFF[h.id]?'<span class="tiny">Already on the list</span>':`<span class="ctl2">${scSel('hs-'+h.id,'all')}${roleSel('hr-'+h.id,'officer')}<button class="btn" data-act="hadd" data-id="${esc(h.id)}">Add</button></span>`}</li>`).join('')||'<li class="tiny">Type a name to search.</li>';
+
+/* ---------- join screen ---------- */
+function vJoin(){const r=REQ[myId];return `<div class="gate"><h1>Welcome</h1><p class="lede">This is the Nakuru County School and Institutional Health system. To use it, ask to join with your sub-county and role. The county office approves requests.</p>
+ ${r?`<div class="saved" role="status">Your request to join as ${esc(ROLE[r.role]||'staff')}${r.sc&&r.sc!=='all'?' in '+SCN[r.sc]:''} has been sent. You can use the system once it is approved.</div>`:''}
+ <form id="jf" class="sec frm" novalidate><h2>${r?'Change your request':'Ask to join'}</h2><div class="grid3"><label>Your sub-county${scSel('jsc',r?r.sc:'MOL')}</label><label>Your role${roleSel('jrole',r?r.role:'officer')}</label></div><button class="btn pri" type="submit">${r?'Update request':'Send request'}</button><p class="err" id="e-j"></p></form></div>`}
+
+/* ---------- officer phone view ---------- */
+let oScr='home';
+const myRecs=()=>R.filter(x=>x.o===myId);
+function oHome(){const m=me(),sc=m.sc==='all'?(scope()==='all'?'NTE':scope()):m.sc,msg=saved;saved='';const soon=F.filter(f=>f.sc===sc&&!f.done&&f.due<=add(TODAY,7)).sort((a,b)=>a.due<b.due?-1:1),td=myRecs().filter(x=>x.d===TODAY).length,ret=myRecs().filter(x=>x.st==='returned');
+ return `${msg?`<div class="saved" role="status">${msg}</div>`:''}<h2>Habari${NM[myId]?', '+esc(NM[myId].split(' ')[0]):''}</h2><p class="sub">${pd(TODAY).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})} · ${SCN[sc]} sub-county</p>
+ <button class="btn pri big1" data-act="otab" data-s="rec">+ Record a visit</button>
+ <div class="ocard"><b>${td}</b> entr${td===1?'y':'ies'} today${loc.q.length?` · <span class="pill warn">${loc.q.length} waiting to sync</span>`:' · all synced'}</div>
+ ${ret.length?`<div class="alerts" style="margin-top:14px"><b>${ret.length} entr${ret.length===1?'y was':'ies were'} returned to you.</b> See My entries.</div>`:''}
+ <h3 style="margin-top:20px">Follow-ups due in ${SCN[sc]} (${soon.length})</h3><ul class="fl">${soon.slice(0,6).map(fuItem).join('')||'<li>Nothing due this week.</li>'}</ul>`}
+function oMine(){const L=myRecs().slice().reverse().slice(0,40);return `<h2>My entries</h2><p class="sub">Your latest entries and where each one stands.</p><ul class="feed">${L.map(x=>`<li>${feedLine(x)}${stTag(x)}</li>`).join('')||'<li>No entries yet.</li>'}</ul>`}
+function oSum(){const P=periods(),M=P.M[5],Q=P.quarter[0],L=myRecs(),mo=L.filter(x=>x.d>=M.f),qt=L.filter(x=>x.d>=Q.f),c=(a,t)=>a.filter(x=>x.t===t&&!x.h).length,ppl=qt.filter(x=>x.t==='he'||x.t==='wash').reduce((n,x)=>n+all(x),0);
+ return `<h2>My work</h2>${kf([['entries this month',mo.length],['entries this quarter',qt.length],['people reached this quarter',fmt(ppl)]])}
+ <table><thead><tr><th>Indicator</th><th>Month</th><th>Quarter</th></tr></thead><tbody>${IND.map(([k,l])=>`<tr><td style="white-space:normal">${l}</td><td>${c(mo,k)}</td><td>${c(qt,k)}</td></tr>`).join('')}<tr><td style="white-space:normal">Health facility assessments</td><td>${mo.filter(x=>x.h).length}</td><td>${qt.filter(x=>x.h).length}</td></tr></tbody></table>`}
+function vOfficer(){const m=me(),sc=m.sc==='all'?(scope()==='all'?'NTE':scope()):m.sc,qn=loc.q.length,body=oScr==='rec'?`<h2>Record a visit</h2>${visitForm(sc,true)}`:oScr==='mine'?oMine():oScr==='sum'?oSum():oHome();
+ return `<div class="ofw"><div><div class="phone"><div class="pbar"><span>${esc(NM[myId]||'You')} · ${SCN[sc]}</span><span>${navigator.onLine?(qn?qn+' to sync':'Online'):'Offline'}</span></div><div class="pscr">${body}</div><nav class="ptabs" aria-label="Officer view">${[['home','Home'],['rec','Record'],['mine','My entries'],['sum','My work']].map(([k,l])=>`<button class="${oScr===k?'on':''}" data-act="otab" data-s="${k}" ${oScr===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav></div></div>
+ <aside class="oguide"><h1>Officer view</h1><p class="lede">The same system laid out for a phone. Officers can open this page on their phone and add it to the home screen.</p><ol><li><b>Home</b> shows follow-ups due in your sub-county and any entries returned to you.</li><li><b>Record</b> a visit: pick the ward, the type and the school or institution, tick what you did, score the checklist and add your report.</li><li>No network? Save anyway. The visit stays on the phone and is sent when the network returns.</li><li><b>My entries</b> shows whether each entry is waiting, approved or returned.</li></ol></aside></div>`}
+
+/* ---------- shell ---------- */
+const V={home:vHome,officer:vOfficer,record:vRecord,approvals:vApprove,reports:vReports,followups:vFollow,areas:vAreas,schools:vSchools,staff:vStaff};
+let formLock=false;
+function navHTML(){const m=me(),sc=scope(),np=R.filter(x=>x.st!=='approved'&&x.st!=='returned'&&!x._q&&(sc==='all'||SM[x.s].sc===sc)).length,canApp=m&&(m.role==='scpho'||m.role==='county'||isAdm),nr=Object.keys(REQ).length;
+ const L=[['home','Dashboard'],['officer','Officer view'],['record','Record a visit'],...(canApp?[['approvals',`Approvals${np?' ('+np+')':''}`]]:[]),['reports','Reports'],['followups','Follow-ups'],['areas','Sub-counties and wards'],['schools','Register'],...(isAdm?[['staff',`Staff${nr?' ('+nr+')':''}`]]:[])];
+ return L.map(([k,l])=>`<a href="#${k}">${l}</a>`).join('')}
+function hdr(){const sel=$('#role'),m=me(),cty=m&&(m.role==='county'||isAdm);
+ sel.innerHTML='<option value="all">Nakuru County · all 11 sub-counties</option>'+SC.map(c=>`<option value="${c.id}">${c.n} sub-county</option>`).join('');sel.value=scope();sel.disabled=!cty;
+ const b=$('#net'),n=loc.q.length;b.classList.toggle('wait',!!n&&navigator.onLine);b.classList.toggle('down',!navigator.onLine);b.textContent=!navigator.onLine?`Offline${n?` · ${n} waiting`:''}`:n?`${n} waiting to sync`:'Online';
+ $('#note').textContent=stage==='ready'?`Signed in${NM[myId]?' as '+NM[myId]:''}${m?` · ${m.adm?'County office, staff manager':ROLE[m.role]}${m.sc&&m.sc!=='all'?', '+SCN[m.sc]:''}`:''}${canWrite===false?' · View only':''}${loadNote?' · '+loadNote:''}`:stage==='signin'||stage==='setup'?'':'Loading…';if(stage==='ready'&&!$('#so')){const s=document.createElement('button');s.id='so';s.className='btn';s.style.cssText='min-height:32px;margin-left:10px;padding:0 10px;font-size:13px';s.textContent='Sign out';s.dataset.act='signout';$('#note').append(s)}}
+let hadMe=null;
+function render(force){const ae=document.activeElement;if(!force&&ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return hdr();
+ if(!force&&formLock)return hdr();
+ const h=location.hash.slice(1),nav=$('#nav');let html,k=V[h]?h:'home';
+ if(stage==='loading'){nav.innerHTML='';html=`<div class="gate"><h1>Loading…</h1><p class="lede">Connecting to the county database.</p></div>`}
+ else if(stage==='setup'){nav.innerHTML='';html=`<div class="gate"><h1>Setup needed</h1><p class="lede">This site has not been connected to its database yet. Put your Firebase project settings in <b>firebase-config.js</b>, as described in README.md, and publish again.</p></div>`}
+ else if(stage==='signin'){nav.innerHTML='';html=`<div class="gate"><h1>Sign in</h1><p class="lede">Nakuru County School and Institutional Health system. Sign in with Google, or with your email and a password.</p>
+ <div class="sec"><button class="btn pri big1" data-act="gsign">Sign in with Google</button></div>
+ <form id="ef" class="sec frm" novalidate><h2>Or use email</h2><div class="grid3"><label>Email<input type="email" id="em" autocomplete="email"></label><label>Password<input type="password" id="pw" autocomplete="current-password"></label></div>
+ <label id="nmw" hidden>Your full name<input type="text" id="enm" autocomplete="name" maxlength="80"></label>
+ <div class="act" style="margin:10px 0 0"><button class="btn pri" type="submit" id="esub">Sign in</button><button class="btn" type="button" data-act="emode">Create an account instead</button><button class="btn" type="button" data-act="ereset">Forgot password</button></div><p class="err" id="e-e"></p></form></div>`}
+ else if(!me()){nav.innerHTML='';html=vJoin()}
+ else{if((k==='staff'&&!isAdm)||(k==='approvals'&&!(me().role!=='officer'||isAdm)))k='home';nav.innerHTML=navHTML();const sc=scope();
+  html=(sc==='all'||k==='officer'||!county()?'':`<p class="crumb"><span>Viewing <b>${SCN[sc]} sub-county</b> only${scPHO(sc)?` · Sub-county PHO: <b>${esc(scPHO(sc))}</b>`:''}</span><button class="btn" data-act="drill" data-sc="all">Back to Nakuru County</button></p>`)+(canWrite===false?`<p class="warnbox" style="margin-top:14px">You have view-only access. To record visits, ask the county office for Contributor access to this page.</p>`:'')+V[k]();
+  nav.querySelectorAll('a').forEach(a=>{const on=a.getAttribute('href')==='#'+k;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+ $('#v').innerHTML=html;formLock=!!$('#fm')||!!$('#jf');hdr()}
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3500)};
+async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.append(ta);ta.select();try{document.execCommand('copy');toast(msg)}catch(_){toast('Copying is blocked here. Select the text and copy it.')}ta.remove()}}
+
+addEventListener('hashchange',()=>{formLock=false;render(true);scrollTo(0,0)});
+document.addEventListener('submit',async e=>{const id=e.target.id;e.preventDefault();
+ if(id==='as')submitAS(e);else if(id==='fm')submitVisit(e);
+ else if(id==='ef'){const em=$('#em').value.trim(),pw=$('#pw').value,er=m=>{$('#e-e').textContent=m};if(!em||!pw)return er('Enter your email and password.');try{if(emCreate){const nm=$('#enm').value.trim();if(nm.length<3)return er('Enter your full name.');const c=await fbAuth.createUserWithEmailAndPassword(em,pw);await c.user.updateProfile({displayName:nm});NM[c.user.uid]=nm}else await fbAuth.signInWithEmailAndPassword(em,pw)}catch(x){er(authMsg(x))}}
+ else if(id==='jf'){const sc=$('#jsc').value,role=$('#jrole').value;if(role!=='county'&&sc==='all'){$('#e-j').textContent='Choose your sub-county.';return}const ok=await put('req/'+myId,{id:myId,sc,role,ts:Date.now(),name:NM[myId]||'',email:myEmail||''});toast(ok?'Request sent to the county office':'Request kept on this device; it will be sent when you are online');formLock=false;render(true)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==='sync')flush();
+ else if(a==='gsign'){try{await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(x){if(x&&/popup/.test(x.code||''))fbAuth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());else toast(authMsg(x))}}
+ else if(a==='emode'){emCreate=!emCreate;$('#nmw').hidden=!emCreate;$('#esub').textContent=emCreate?'Create account':'Sign in';b.textContent=emCreate?'I already have an account':'Create an account instead'}
+ else if(a==='ereset'){const em=$('#em').value.trim();if(!em){$('#e-e').textContent='Type your email first.';return}try{await fbAuth.sendPasswordResetEmail(em);toast('Password reset email sent')}catch(x){$('#e-e').textContent=authMsg(x)}}
+ else if(a==='signout'){await fbAuth.signOut();location.reload()}
+ else if(a==='rk'){rp.k=b.dataset.k;rp.i=0;render(true)}
+ else if(a==='drill'){loc.view=b.dataset.sc;lsave();rp.sc=null;render(true);scrollTo(0,0)}
+ else if(a==='otab'){oScr=b.dataset.s;formLock=false;render(true)}
+ else if(a==='ff'){ff=b.dataset.k;render(true)}
+ else if(a==='done'){const f=F.find(x=>x.id===id);if(f){await put('fu/'+id,{done:true,doneBy:myId,doneAt:Date.now()},'update');toast('Follow-up closed');rebuild()}}
+ else if(a==='apv'||a==='ret'){const cm=($('#cm-'+id)?.value||'').trim();if(a==='ret'&&!cm){toast('Write a comment so the officer knows what to correct.');$('#cm-'+id)?.focus();return}await put('rec/'+id,a==='apv'?{st:'approved',by:myId,at:Date.now()}:{st:'returned',by:myId,at:Date.now(),cm:cm.slice(0,200)},'update');toast(a==='apv'?'Approved':'Returned to the officer');rebuild()}
+ else if(a==='cprep')copy($('#doc').innerText,'Report copied');
+ else if(a==='cptab')copy(tab.map(r=>r.join('\t')).join('\n'),'Table copied. Paste it into Excel.');
+ else if(a==='nsch'){const p=$('#nsch');p.hidden=!p.hidden;if(!p.hidden){$('#nsty').value=$('#fty').value||'sch';typeBits($('#nsty').value,'ns');$('#nsn').focus()}}
+ else if(a==='nsave'){const er=m=>{$('#e-ns').textContent=m},w=$('#fw').value,n=$('#nsn').value.trim(),cat=$('#nsty').value;if(!w)return er('Choose the ward above first.');if(n.length<3)return er('Enter the name.');if(dup(w,n))return er('This is already in the list for this ward.');
+  const s=await addInst({cat,n,w,lv:$('#nslv').value,pv:$('#nspv').value==='Private',bd:cat==='hos'?pos('nsb')>0:$('#nsbd').value==='Yes',b:pos('nsb'),g:pos('nsg')});
+  $('#fty').value=cat;$('#fs').innerHTML=instOpts($('#fsc').value,w,cat);$('#fs').value=s.id;onInst();$('#nsch').hidden=true;$('#nsn').value='';er('');toast(s.n+' added and selected')}
+ else if(a==='anl'||a==='hanl'){const H=a==='hanl';if(H){const h=hScores();if(!h){$('#e-h').textContent='Score every item in the ticked assessments first, then analyse.';return}$('#e-h').textContent='';$('#hanout').innerHTML='<p class="tiny">Reading the report…</p>';const T=await reportText('hrep','hrf');$('#hanout').innerHTML=hanl(h,T,SM[$('#fs').value],$('#fd').value||TODAY).html}
+  else{const it=upScore();if(!it){$('#e-insp').textContent='Score every checklist item first, then analyse.';return}$('#e-insp').textContent='';$('#anout').innerHTML='<p class="tiny">Reading the report…</p>';const T=await reportText('irep','irf');$('#anout').innerHTML=anl(it,T,SM[$('#fs').value],$('#fd').value||TODAY).html}}
+ else if(a==='asch'){const f=$('#as');f.hidden=!f.hidden;formLock=!f.hidden;if(!f.hidden){typeBits($('#asty').value,'as');$('#asn').focus()}}
+ else if(a==='rmq'){const s=SM[id],tr=document.getElementById('sr-'+id);if(s&&tr)tr.innerHTML=`<td colspan="9"><div class="rmc"><span>Remove <b>${esc(s.n)}</b> from the register? Its past records stay in the reports.</span><label>Reason<select id="rmr">${opts(['Does not exist','Closed','Duplicate entry','Wrong ward'])}</select></label><button class="btn pri" data-act="rmy" data-id="${esc(id)}">Remove</button><button class="btn" data-act="rmn">Cancel</button></div></td>`}
+ else if(a==='rmy'){const s=SM[id];await put('inst/'+id,{rm:$('#rmr').value,rmBy:myId,rmAt:Date.now()},'update');toast(s.n+' removed. You can restore it from the Removed list.');rebuild()}
+ else if(a==='rmn')$('#stb').innerHTML=regRows();
+ else if(a==='rmu'){await put('inst/'+id,{rm:null},'update');toast('Restored to the register');rebuild()}
+ else if(a==='rqok'){const sc=$('#rqs-'+id).value,role=$('#rqr-'+id).value;if(role!=='county'&&sc==='all'){toast('Choose a sub-county for this person.');return}const rq=REQ[id]||{};if(await put('staff/'+id,{id,sc,role,ts:Date.now(),by:myId,name:rq.name||'',email:rq.email||'',adm:false})){try{await db.doc('req/'+id).delete()}catch(_){}}toast('Approved');rebuild()}
+ else if(a==='rqno'){try{await db.doc('req/'+id).delete();toast('Request declined')}catch(_){toast('Could not decline. Check your connection.')}}
+ else if(a==='stsave'){const sc=$('#sts-'+id).value,role=$('#str-'+id).value;if(role!=='county'&&sc==='all'){toast('Choose a sub-county.');return}const o=STAFF[id]||{};await put('staff/'+id,{id,sc,role,ts:Date.now(),by:myId,name:o.name||'',email:o.email||'',adm:!!$('#sta-'+id)?.checked});toast('Saved')}
+ else if(a==='stdel'){try{await db.doc('staff/'+id).delete();toast('Removed from staff')}catch(_){toast('Could not remove. Check your connection.')}}
+ else if(a==='hadd'){const sc=$('#hs-'+id).value,role=$('#hr-'+id).value;if(role!=='county'&&sc==='all'){toast('Choose a sub-county for this person.');return}await put('staff/'+id,{id,sc,role,ts:Date.now(),by:myId});const h=hits.find(x=>x.id===id);if(h)NM[id]=h.name||'';toast('Added to staff');$('#phits').innerHTML=hitList()}});
+document.addEventListener('change',e=>{const t=e.target,id=t.id;
+ if(id==='role'){loc.view=t.value;lsave();rp.sc=null;render(true)}
+ else if(id==='fsc'){$('#fw').innerHTML='<option value="">All wards</option>'+wardOpts(t.value);$('#fs').innerHTML=instOpts(t.value,'',$('#fty').value);onInst()}
+ else if(id==='fw'||id==='fty'){const cur=$('#fs').value;$('#fs').innerHTML=instOpts($('#fsc').value,$('#fw').value,$('#fty').value);if(cur&&[...$('#fs').options].some(o=>o.value===cur))$('#fs').value=cur;else onInst()}
+ else if(id==='fs')onInst();
+ else if(id==='irf'||id==='hrf'){const f=t.files[0],n=$('#'+id+'n');if(f){n.textContent='Reading '+f.name+'…';fileText(f).then(x=>{if(t.files[0]!==f)return;n.textContent=x?`Report read: about ${(x.match(/[A-Za-z]{3,}/g)||[]).length} words. The analysis includes it.`:`${f.name} is attached, but its text could not be read${/^image\//.test(f.type)?' because it is a photo':''}. Type the main points in the box above.`;const out=id==='hrf'?'#hanout':'#anout';if($(out)?.innerHTML)$(id==='hrf'?'[data-act=hanl]':'[data-act=anl]').click()})}}
+ else if(id==='nsty')typeBits(t.value,'ns');else if(id==='asty')typeBits(t.value,'as');
+ else if(id==='assc')$('#asw').innerHTML='<option value="">Choose a ward</option>'+wardOpts(t.value);
+ else if(id==='htp')$('#htpnl').hidden=t.value!=='__new';
+ else if(t.dataset.par)$('#'+t.dataset.par+'parb').hidden=!t.checked;
+ else if(id.startsWith('i-')){$('#sec-'+id.slice(2)).hidden=!t.checked;if(HK.includes(id.slice(2))){$('#sec-hrep').hidden=!HK.some(k=>$('#i-'+k)?.checked);hScores()}}
+ else if(HK.some(k=>new RegExp('^'+k+'\\d+$').test(t.name||'')))hScores();
+ else if(/^ck\d/.test(t.name||''))upScore();
+ else if(t.name==='ckind')$('#cmem').hidden=t.value!=='form';
+ else if(/^cc\d$/.test(id))upClub();
+ else if(id==='rpi'){rp.i=+t.value;render(true)}else if(id==='rsc'){rp.sc=t.value;render(true)}else if(id==='rty'){rp.cat=t.value;render(true)}
+ else if(id==='sty'||id==='swd')$('#stb').innerHTML=regRows();
+ if(t.closest('form'))document.querySelectorAll('form .err').forEach(x=>x.textContent='')});
+let st0;document.addEventListener('input',e=>{const id=e.target.id;if(id==='sq')$('#stb').innerHTML=regRows();
+ if(id==='psq'&&user){clearTimeout(st0);st0=setTimeout(async()=>{try{hits=(await user.search(e.target.value.trim()))||[]}catch(_){hits=[]}$('#phits').innerHTML=hitList()},300)}});
+document.addEventListener('focusin',e=>{if(e.target.id==='psq'&&user&&!hits.length)user.search('').then(h=>{hits=h||[];$('#phits').innerHTML=hitList()}).catch(()=>{})});
+
+/* ---------- start (Firebase) ---------- */
+let fbAuth=null,myEmail='',emCreate=false,colsOn=false;
+const authMsg=x=>{const c=(x&&x.code)||'';return c.includes('wrong-password')||c.includes('invalid-credential')?'Wrong email or password.':c.includes('user-not-found')?'No account with that email. Create one instead.':c.includes('email-already')?'An account with this email already exists. Sign in instead.':c.includes('weak-password')?'Use a password of at least 6 characters.':c.includes('invalid-email')?'That email address is not valid.':c.includes('network')?'No network. Try again when you are online.':c.includes('unauthorized-domain')?'This website address is not yet allowed in Firebase (see README).':'Could not sign in. '+(x&&x.message||'')};
+const ADM=(window.ADMIN_EMAILS||[]).map(e=>String(e).toLowerCase());
+const OWN={staff:null,req:null};
+const _rebuild=rebuild;
+rebuild=function(){const sid=myId;if(sid){if(OWN.staff&&!RAW.staff.some(x=>x.id===sid))RAW.staff=[...RAW.staff,OWN.staff];if(OWN.req&&!RAW.req.some(x=>x.id===sid))RAW.req=[...RAW.req,OWN.req];if(!OWN.req)RAW.req=RAW.req.filter(x=>x.id!==sid)}
+ const s=RAW.staff.find(x=>x.id===sid);isAdm=ADM.includes((myEmail||'').toLowerCase())||!!(s&&s.adm);if(!colsOn&&(s||isAdm))subCols();_rebuild()};
+function subCols(){colsOn=true;['rec','fu','inst','staff','req'].forEach(col=>{loaded[col]=0;db.collection(col).onSnapshot(s=>{RAW[col]=s.docs.map(d=>({...d.data(),id:d.id}));loaded[col]=1;readyCheck();rebuild()},err=>{loaded[col]=1;readyCheck();rebuild()})});
+ db.doc('cfg/topics').onSnapshot(s=>{const d=s.exists?s.data():null;CFG={he:(d&&d.he)||[],wash:(d&&d.wash)||[]};if(!formLock)render()},()=>{})}
+function readyCheck(){if(stage!=='ready'&&loaded.own_s&&loaded.own_r&&(!colsOn||['rec','fu','inst','staff','req'].every(c=>loaded[c]))){stage='ready';loadNote='';flush()}}
+render(true);
+(()=>{const cfg=window.firebaseConfig;if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)||!window.firebase){stage='setup';render(true);return}
+ firebase.initializeApp(cfg);fbAuth=firebase.auth();const fs=firebase.firestore();fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});db=fs;canWrite=true;
+ fbAuth.getRedirectResult().catch(()=>{});
+ fbAuth.onAuthStateChanged(u=>{if(!u){stage='signin';render(true);return}
+  myId=u.uid;myEmail=u.email||'';NM[myId]=NM[myId]||u.displayName||u.email||'';stage='loading';render(true);
+  const tmo=setTimeout(()=>{if(stage==='loading'){stage='ready';loadNote=navigator.onLine?'Still connecting: figures may be out of date':'Working offline: figures may be out of date';rebuild();render(true)}},10000);
+  db.doc('staff/'+myId).onSnapshot(s=>{OWN.staff=s.exists?{...s.data(),id:myId}:null;if(!OWN.staff)RAW.staff=RAW.staff.filter(x=>x.id!==myId);loaded.own_s=1;readyCheck();rebuild()},()=>{loaded.own_s=1;readyCheck();rebuild()});
+  db.doc('req/'+myId).onSnapshot(s=>{OWN.req=s.exists?{...s.data(),id:myId}:null;loaded.own_r=1;readyCheck();rebuild()},()=>{loaded.own_r=1;readyCheck();rebuild()});
+  if(ADM.includes(myEmail.toLowerCase())){isAdm=true;subCols()}})})();
+}
+</script>
+</body></html>

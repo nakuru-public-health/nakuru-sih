@@ -1,0 +1,35 @@
+rules_version = '2';
+// Security rules for the Nakuru School and Institutional Health Tracker.
+// Paste this into Firebase console > Firestore Database > Rules, then click Publish.
+// Replace the email address below with the same address(es) as ADMIN_EMAILS in firebase-config.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function bootAdmin() { return signedIn() && request.auth.token.email in ['muniubenson57@gmail.com']; }
+    function isStaff() { return signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)); }
+    function isAdmin() {
+      return bootAdmin() ||
+        (isStaff() && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.adm == true);
+    }
+
+    // Staff list: staff can read it, each person can read their own entry, only staff managers change it.
+    match /staff/{uid} {
+      allow read: if isStaff() || isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // Requests to join: each person writes only their own; staff managers read and remove them.
+    match /req/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // Visits, follow-ups, the register and shared topic lists: approved staff only.
+    match /rec/{id}  { allow read, write: if isStaff() || isAdmin(); }
+    match /fu/{id}   { allow read, write: if isStaff() || isAdmin(); }
+    match /inst/{id} { allow read, write: if isStaff() || isAdmin(); }
+    match /cfg/{id}  { allow read, write: if isStaff() || isAdmin(); }
+  }
+}
