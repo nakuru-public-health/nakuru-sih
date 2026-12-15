@@ -23,6 +23,7 @@ window.AI_SETTINGS = {
   model: "gemini-3.7-flash",      // the model that reviews reports
   fallback: "gemini-2.5-flash",   // used if the first model is not available
   sdk: "12.0.0",                  // Firebase web SDK version used for AI
-  appCheckSiteKey: "",            // optional: reCAPTCHA Enterprise site key if App Check is enforced
+  appCheckSiteKey: "6Legk0guAAAAAO9jSI1JfsuIAnfCJXXMxWDyJvah",            // reCAPTCHA site key for App Check (see README); needed before 21 January 2027
+  appCheckProvider: "enterprise",         // "v3" for a reCAPTCHA v3 key, or "enterprise" for a reCAPTCHA Enterprise key
   maxFileMB: 25                   // largest report file an officer can attach
 };
