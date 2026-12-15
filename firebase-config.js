@@ -15,3 +15,14 @@ window.firebaseConfig = {
 window.ADMIN_EMAILS = [
   "muniubenson57@gmail.com"
 ];
+
+// Expert review of reports by an AI model (Gemini, through Firebase AI Logic).
+// Switch it on in Firebase first (see README, step 9). Set enabled to false to turn it off.
+window.AI_SETTINGS = {
+  enabled: true,
+  model: "gemini-3.7-flash",      // the model that reviews reports
+  fallback: "gemini-2.5-flash",   // used if the first model is not available
+  sdk: "12.0.0",                  // Firebase web SDK version used for AI
+  appCheckSiteKey: "",            // optional: reCAPTCHA Enterprise site key if App Check is enforced
+  maxFileMB: 25                   // largest report file an officer can attach
+};

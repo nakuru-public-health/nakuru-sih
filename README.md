@@ -44,12 +44,26 @@ Paste the values into `window.firebaseConfig`, and put your email (the same one 
 3. Approve requests on the **Staff** page. Tick **Can manage staff** for anyone else in the county office who should approve people.
 4. On phones, officers open the link and use **Add to Home screen**. It opens on the Officer view.
 
+### 9. Switch on the expert review (AI)
+The expert review reads the checklist, the typed report and the attached file (PDF, Word, text, or a photo or scan of a handwritten report) and writes a review like a senior public health officer would. It uses Google's Gemini model through **Firebase AI Logic**.
+1. In the Firebase console, open **AI Services > AI Logic** (or search "AI Logic") and click **Get started**.
+2. Choose the **Gemini Developer API** and follow the steps to enable it.
+3. If the setup turns on **App Check** for AI Logic, either:
+   - open **App Check > APIs > Firebase AI Logic** and choose **Unenforce** (simplest for a pilot), or
+   - create a reCAPTCHA Enterprise key for your site address and put it in `appCheckSiteKey` in `firebase-config.js` (better protection against misuse).
+4. Open the website, record a test inspection and click **Analyse**. The expert review appears under the quick check.
+
+**Privacy:** on the free (Spark) plan, Google may use what is sent to the AI to improve its products, and people at Google may read it. Officers should not write the names of children or patients in reports. Before county-wide use, link a Cloud Billing account (the Blaze plan, with a budget alert): Google then does not use the reports to improve its products. Get the county's approval under the Data Protection Act, 2019 either way.
+
+If the model named in `firebase-config.js` is retired, change `model` to a current Gemini Flash model name from the Firebase AI Logic documentation.
+
 ## Roles
 
 | Role | Can do |
 |---|---|
 | Public health officer | Record visits and add institutions in their sub-county; see their entries and follow-ups |
 | Sub-county PHO | Everything an officer can, plus approve or return entries in their sub-county |
+| County school health coordinator | See every sub-county, every officer's report, attached files and expert reviews; approve entries |
 | County office | See every sub-county, open any one of them, and see all reports |
 | Staff manager (tick box) | Approve requests and change anyone's role or sub-county |
 
@@ -58,7 +72,9 @@ Only approved staff can read or change data; this is enforced by `firestore.rule
 ## Limits and costs
 
 - The free Spark plan allows about 50,000 document reads and 20,000 writes per day and 1 GB of storage. Each person opening the site reads the data once, then only changes. A county pilot normally stays within this. If the county grows beyond it, switch to the pay-as-you-go Blaze plan and set a budget alert.
-- Attached report files are read in the browser to include their text in the analysis. The files themselves are not stored; only their text and file name are kept.
+- Attached report files (up to 25 MB each, set by `maxFileMB`; large photos are shrunk) are stored in the database so the coordinator can open and download them. The free plan's 1 GB holds roughly 200 to 300 reports of 3 to 5 MB, or many more small ones. For years of reports, move to the Blaze plan (storage then costs a few cents per GB per month) and watch the usage page.
+- Files up to about 10 MB are sent whole to the AI, so it sees photos, tables and handwriting. For larger files, the text is extracted and sent instead; a large scan with no text is flagged for a person to read.
+- The AI free tier has a daily limit. If it is reached, the review says so and can be run again later from Officer reports.
 
 ## Before county-wide use
 
