@@ -57,6 +57,29 @@ The expert review reads the checklist, the typed report and the attached file (P
 
 If the model named in `firebase-config.js` is retired, change `model` to a current Gemini Flash model name from the Firebase AI Logic documentation.
 
+## Register and School data
+
+When a school or institution is registered, the officer enters:
+- its type and name
+- its ward
+- its ownership: Public (GoK), Private, Faith-based, or Community or NGO
+- its levels offered (schools only)
+- whether it is boarding
+- its numbers (male and female)
+- the name and phone number of the head of the institution (required)
+
+Older entries can be completed with **Edit** on the Register page, or with **Fill in** on the School data page.
+
+The **School data** page gives totals for the county or a sub-county:
+- by sub-county or ward
+- by ownership
+- by school level
+- by type of institution
+- boarding or day
+- enrolment
+
+It also lists the entries that are missing information. It can be downloaded as a summary, or as the full list with heads' contacts, both in Excel format.
+
 ## Analysis for decisions
 
 The **Analysis for decisions** page puts all officers' checklists and reports together for the chosen period, area and type of institution:
