@@ -57,6 +57,25 @@ The expert review reads the checklist, the typed report and the attached file (P
 
 If the model named in `firebase-config.js` is retired, change `model` to a current Gemini Flash model name from the Firebase AI Logic documentation.
 
+## Analysis for decisions
+
+The **Analysis for decisions** page puts all officers' checklists and reports together for the chosen period, area and type of institution:
+
+1. **Act first**: institutions ranked by risk, score, overdue follow-ups, repeated failure, disease cases and number of people, each with a recommended action.
+2. **Biggest problems**: how many institutions have each problem, and how many people are in them.
+3. **Key gaps**: toilets needed against the standard of 1 per 25 girls and 1 per 30 boys, handwashing with soap, water, menstrual hygiene, food handlers, and possible disease cases.
+4. **Resources needed**, as stated in officers' reports.
+5. **Where to focus**: sub-counties or wards needing support.
+6. **Trend over 6 months.**
+7. **Not inspected in the last 6 months.**
+8. **Quality of officers' reporting.**
+
+**Write decision brief** turns the analysis into a list of decisions: what, why, where, who, by when, and the resources needed.
+
+The facts (learner numbers, toilets, water, needs) are read from each report by the expert review. For reports saved before this page existed, click **Read … reports not yet analysed**. It reads up to 25 at a time, using one AI request per report.
+
+The toilet standard can be changed in `firebase-config.js` (`standards`).
+
 ## Roles
 
 | Role | Can do |
