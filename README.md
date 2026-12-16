@@ -53,9 +53,30 @@ The expert review reads the checklist, the typed report and the attached file (P
    - create a reCAPTCHA Enterprise key for your site address and put it in `appCheckSiteKey` in `firebase-config.js` (better protection against misuse).
 4. Open the website, record a test inspection and click **Analyse**. The expert review appears under the quick check.
 
-**Privacy:** on the free (Spark) plan, Google may use what is sent to the AI to improve its products, and people at Google may read it. Officers should not write the names of children or patients in reports. Before county-wide use, link a Cloud Billing account (the Blaze plan, with a budget alert): Google then does not use the reports to improve its products. Get the county's approval under the Data Protection Act, 2019 either way.
+**Privacy:**
+
+What the system does to protect personal data:
+- Before anything goes to the AI, it removes phone numbers, email addresses and ID numbers from typed reports and from the text of attached files.
+- When an attached PDF or Word file has readable text, only that cleaned text is sent, not the file. Photos and scans are still sent whole, because they have no text to clean.
+- The AI is told never to repeat anyone's name, phone or ID.
+
+On the free Gemini Developer API, Google may use what is sent to improve its products, and people at Google may read it. Before county-wide use, switch to the paid route:
+1. Upgrade the Firebase project to the **Blaze** plan and set a budget alert, for example USD 10 a month.
+2. In **AI Logic**, enable the **Vertex AI Gemini API**.
+3. In `firebase-config.js`, set `backend: "vertex"`.
+
+Google does not use data sent through Vertex AI to train its models. Get the county's approval under the Data Protection Act, 2019 either way. To send whole files even when they have text, set `privacy: "full"`. This is not recommended.
 
 If the model named in `firebase-config.js` is retired, change `model` to a current Gemini Flash model name from the Firebase AI Logic documentation.
+
+## Updating an existing site (December 2026 update)
+
+This update tightens security, so do these steps in order:
+
+1. **Rules:** in **Firebase > Firestore Database > Rules**, delete everything, paste all of the new `firestore.rules`, and click **Publish**.
+2. **Files:** upload `index.html`, `firebase-config.js` and `README.md` to GitHub and commit.
+3. **Sign in once as a staff manager** (muniubenson57@gmail.com) and leave the site open for a minute. This adds a sub-county tag to entries saved before the update, so officers can see their older entries. It handles 400 entries each time you sign in.
+4. Tell officers to press **Ctrl + F5** on computers, or close and reopen the site on phones.
 
 ## Register and School data
 
@@ -103,13 +124,55 @@ The toilet standard can be changed in `firebase-config.js` (`standards`).
 
 | Role | Can do |
 |---|---|
-| Public health officer | Record visits and add institutions in their sub-county; see their entries and follow-ups |
-| Sub-county PHO | Everything an officer can, plus approve or return entries in their sub-county |
-| County school health coordinator | See every sub-county, every officer's report, attached files and expert reviews; approve entries |
-| County office | See every sub-county, open any one of them, and see all reports |
-| Staff manager (tick box) | Approve requests and change anyone's role or sub-county |
+| Public health officer | Record visits in their sub-county, add and edit schools, correct and resubmit their own returned entries, and close follow-ups. Cannot approve entries or remove schools. |
+| Sub-county PHO | Everything an officer can, plus approve or return entries and remove schools in their own sub-county. Their own entries are approved by the coordinator. |
+| County school health coordinator | Sees every sub-county, every officer's report, attached files and expert reviews. Approves entries anywhere. |
+| County office | Sees every sub-county and all reports, and approves entries anywhere. |
+| Staff manager (tick box) | Approves requests to join, changes roles, downloads backups. |
 
-Only approved staff can read or change data; this is enforced by `firestore.rules` on Google's servers, not only in the page.
+These permissions are enforced by `firestore.rules` on Google's servers, not only in the page. Nobody can approve their own entries; officers can only create entries in their own name, always as "pending".
+
+## What each person loads
+
+To stay within the free daily limit and save officers' data bundles:
+- Officers and sub-county PHOs load only their own sub-county.
+- The coordinator, county office and staff managers load the whole county for the last 13 months.
+
+Older entries stay in the database and are included in the full backup.
+
+## Inspection outcome and critical items
+
+The score suggests an outcome:
+- 80% and above: Compliant
+- 50 to 79%: Notice issued
+- below 50%: Closure recommended
+
+**The officer chooses the final outcome.** The choices are Compliant, Compliant with advice given, Notice issued, and Closure recommended.
+
+Some items are **critical**:
+- schools and institutions: water, toilets, and kitchen and food safety
+- health facilities: safe water, sharps, waste treatment, and hand hygiene
+
+If a critical item is not compliant, the outcome cannot be Compliant, whatever the score. The checklist also covers fire safety, first aid and sick bay, fence and grounds, and the food store. Items that do not apply can be marked N/A.
+
+Officers also fill in **Key facts checked today**:
+- learners
+- toilets
+- handwashing and soap
+- water
+- menstrual hygiene
+- food handlers and their certificates
+- fire extinguishers
+
+These numbers feed the Analysis page directly. New learner numbers also update the register.
+
+## Returned entries
+
+When a PHO returns an entry, it no longer counts in the Dashboard, Reports or Analysis. The officer sees it in **Officer view > My entries** with the comment, clicks **Correct and resubmit**, fixes it, and it goes back for approval. Reports and Analysis also have an **Approved entries only** option for official reports.
+
+## Backup
+
+On the **Staff** page, staff managers can click **Download full backup**, which saves every entry, school, follow-up and staff record. **Download all visits (Excel)** saves a spreadsheet of all visits. Do this monthly and keep the file on the county shared drive. Report files themselves are not in the backup.
 
 ## Limits and costs
 
@@ -122,4 +185,11 @@ Only approved staff can read or change data; this is enforced by `firestore.rule
 
 - Get the department's and county ICT's agreement, including on the Kenya Data Protection Act, 2019. The system stores officer names and emails and inspection findings, and no patient details.
 - Replace the draft checklist items with the official inspection tools.
-- Keep a second person with access to the Firebase project and the GitHub repository.
+- Keep a second person with access to the Firebase project and the GitHub repository. On the Staff page, also tick **Can manage staff** for a second person, such as the coordinator.
+- **Restrict the API key:**
+  1. Go to Google Cloud console > **APIs & Services > Credentials**, choose project school-health, and open the **Browser key**.
+  2. Under **Application restrictions**, choose **Websites** and add `https://nakuru-public-health.github.io/*`.
+  3. Under **API restrictions**, leave it unrestricted, or include Identity Toolkit, Firestore, Firebase AI Logic, Firebase App Check and Token Service.
+  4. Save, then check that sign-in still works.
+- **Enforce App Check:** once App Check > APIs > Firebase AI Logic shows mostly verified requests, click **Enforce**. Firebase will do this itself on 21 January 2027.
+- Back up monthly from the Staff page.

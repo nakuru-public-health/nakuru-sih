@@ -25,6 +25,8 @@ window.AI_SETTINGS = {
   sdk: "12.0.0",                  // Firebase web SDK version used for AI
   appCheckSiteKey: "6Legk0guAAAAAO9jSI1JfsuIAnfCJXXMxWDyJvah",            // reCAPTCHA site key for App Check (see README); needed before 21 January 2027
   appCheckProvider: "enterprise",         // "v3" for a reCAPTCHA v3 key, or "enterprise" for a reCAPTCHA Enterprise key
+  privacy: "redact",              // "redact": remove phones and emails and send text instead of files when possible. "full": send whole files
+  backend: "google",              // "google" = free Gemini Developer API; "vertex" = paid Vertex AI (Blaze plan; Google does not train on the data)
   maxFileMB: 25,                  // largest report file an officer can attach (MB)
   standards: { girlsPerToilet: 25, boysPerToilet: 30 }  // toilet standard used in "Analysis for decisions"
 };
