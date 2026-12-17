@@ -4,5 +4,6 @@
   "start_url": "./#officer",
   "display": "standalone",
   "background_color": "#fbfbf2",
-  "theme_color": "#bfe3ee"
+  "theme_color": "#dff3fd",
+  "icons": [{"src": "https://www.nakuru.go.ke/wp-content/uploads/2025/01/cropped-cropped-NCG-Logo-FULL-1-2-1-270x270.png", "sizes": "270x270", "type": "image/png"}]
 }

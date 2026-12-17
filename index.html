@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nakuru School and Institutional Health Tracker</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#bfe3ee">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#dff3fd">
+<link rel="icon" href="https://www.nakuru.go.ke/wp-content/uploads/2025/01/cropped-cropped-NCG-Logo-FULL-1-2-1-270x270.png"><link rel="apple-touch-icon" href="https://www.nakuru.go.ke/wp-content/uploads/2025/01/cropped-cropped-NCG-Logo-FULL-1-2-1-270x270.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4edf0);--mut:light-dark(#4d626d,#9fb4be);--sea:light-dark(#bfe3ee,#133646);--card:light-dark(#fff,#122a36);--line:light-dark(#dfe2d2,#28434f);--br:light-dark(#a8551b,#e39a63);--acc:light-dark(#d6127e,#ff5fb0);--ok:light-dark(#17724a,#5fd49a);--warn:light-dark(#9a5200,#f5b041);--bad:light-dark(#b42318,#ff8a7a)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4edf0);--mut:light-dark(#4d626d,#9fb4be);--sea:light-dark(#dff3fd,#133646);--card:light-dark(#fff,#122a36);--line:light-dark(#dfe2d2,#28434f);--br:light-dark(#a8551b,#e39a63);--acc:light-dark(#e60444,#ff6b8f);--ok:light-dark(#17724a,#5fd49a);--warn:light-dark(#9a5200,#f5b041);--bad:light-dark(#b42318,#ff8a7a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
@@ -13,7 +14,7 @@ h1,h2,h3{line-height:1.08;margin:0 0 .4em}h1{font-size:clamp(28px,4.2vw,46px);fo
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}.lede{color:var(--mut);max-width:70ch;margin:0}.tiny{font-size:13px;color:var(--mut)}
 button,select,input{font:inherit;font-size:16px;color:inherit}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-select,input[type=date],input[type=number],input[type=text],input[type=search],input[type=password]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+select,input[type=date],input[type=number],input[type=text],input[type=search],input[type=password],input[type=email]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
 .err{color:var(--bad);font-size:14px;margin:6px 0 0;font-weight:600}.err:empty{display:none}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:600;font-size:13px}.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{font-weight:600;color:var(--mut);font-size:13px}th:first-child,td:first-child{text-align:left}
@@ -27,7 +28,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
 </head><body>
 
 <style>
-.hd{background:var(--sea)}.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:18px 10px}
+.hd{background:var(--sea);border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#2bc100 0 25%,#13b3ff 25% 50%,#fe74b7 50% 75%,#e60444 75%) 1}.brand{display:flex;align-items:center;gap:14px}.brand img{width:64px;height:64px;flex:none;border-radius:8px;background:#fff;object-fit:contain}.brand div{display:flex;flex-direction:column}.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:18px 10px}
 .brand b{display:block;font-size:22px;font-weight:800;line-height:1.1}.brand small{color:var(--mut);font-size:14px}
 .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ctl label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}.ctl select{width:auto;max-width:100%}
 #net{align-self:flex-end}#net::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:8px}#net.off{background:var(--warn);border-color:var(--warn);color:#fff}#net.off::before{background:#fff}
@@ -35,7 +36,7 @@ nav{display:flex;gap:2px;overflow-x:auto}nav a{padding:12px 14px;text-decoration
 .demo{font-size:13px;color:var(--mut);padding-block:8px;margin:0}
 </style>
 <div class="hd"><div class="wrap top">
-<div class="brand"><b>School and Institutional Health Tracker</b><small>Nakuru County Department of Public Health</small></div>
+<div class="brand"><img src="https://www.nakuru.go.ke/wp-content/uploads/2025/01/cropped-cropped-NCG-Logo-FULL-1-2-1-270x270.png" alt="County Government of Nakuru logo" width="64" height="64" onerror="this.remove()"><div><b>School and Institutional Health Tracker</b><small>County Government of Nakuru · Department of Public Health</small></div></div>
 <div class="ctl"><label>Viewing<select id="role" aria-label="Viewing county or sub-county"></select></label>
 <button class="btn" id="net" data-act="sync">Online</button></div></div>
 <nav class="wrap" aria-label="Main" id="nav"></nav></div>
@@ -823,7 +824,7 @@ let formLock=false;
 function navHTML(){const m=me(),sc=scope(),np=R.filter(x=>x.st!=='approved'&&x.st!=='returned'&&!x._q&&(isAdm||x.o!==myId)&&(sc==='all'||SM[x.s].sc===sc)).length,canApp=m&&(m.role==='scpho'||CW(m.role)||isAdm),nr=Object.keys(REQ).length;
  const L=[['home','Dashboard'],['officer','Officer view'],['record','Record a visit'],...(canApp?[['approvals',`Approvals${np?' ('+np+')':''}`]]:[]),['reports','Reports'],['analysis','Analysis for decisions'],['library','Officer reports'],['followups','Follow-ups'],['areas','Sub-counties and wards'],['schools','Register'],['sdata','School data'],...(isAdm?[['staff',`Staff${nr?' ('+nr+')':''}`]]:[])];
  return L.map(([k,l])=>`<a href="#${k}">${l}</a>`).join('')}
-function hdr(){const sel=$('#role'),m=me(),cty=m&&(CW(m.role)||isAdm);
+function hdr(){const sel=$('#role'),m=me(),cty=m&&(CW(m.role)||isAdm);$('.ctl').hidden=!(stage==='ready'&&m);
  sel.innerHTML='<option value="all">Nakuru County · all 11 sub-counties</option>'+SC.map(c=>`<option value="${c.id}">${c.n} sub-county</option>`).join('');sel.value=scope();sel.disabled=!cty;
  const b=$('#net'),n=loc.q.length;b.classList.toggle('wait',!!n&&navigator.onLine);b.classList.toggle('down',!navigator.onLine);b.textContent=!navigator.onLine?`Offline${n?` · ${n} waiting`:''}`:n?`${n} waiting to sync`:'Online';
  $('#note').textContent=stage==='ready'?`Signed in${NM[myId]?' as '+NM[myId]:''}${m?` · ${m.adm?'County office, staff manager':ROLE[m.role]}${m.sc&&m.sc!=='all'?', '+SCN[m.sc]:''}`:''}${canWrite===false?' · View only':''}${loadNote?' · '+loadNote:''}`:stage==='signin'||stage==='setup'?'':'Loading…';if(stage==='ready'&&!$('#so')){const s=document.createElement('button');s.id='so';s.className='btn';s.style.cssText='min-height:32px;margin-left:10px;padding:0 10px;font-size:13px';s.textContent='Sign out';s.dataset.act='signout';$('#note').append(s)}}
